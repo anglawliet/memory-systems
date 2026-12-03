@@ -59,7 +59,13 @@
     return out;
   }
 
+  // Every code box is also an editor (code-edit.js), so the learner may type in it at any time.
+  // Each step lights up lines of the lesson's own code, so when the learner has typed in the box,
+  // the next step puts the lesson's code back before it lights anything up.
+  function original(box) { if (window.CodeEdit) window.CodeEdit.reset(box); }
+
   function show(scroll) {
+    original(active);
     var now = lines(steps[cur].lines), before = [];
     for (var k = 0; k < cur; k++) before = before.concat(lines(steps[k].lines));
     var summary = now.length === 0;
@@ -126,6 +132,7 @@
   function stop() {
     if (!active) return;
     var box = active;
+    original(box);
     box.classList.remove("stepping", "summary", "bi-on");
     var card = box.nextElementSibling;
     if (card && card.classList.contains("bi-card")) card.hidden = true;
@@ -143,6 +150,7 @@
 
   function start(box) {
     if (active) stop();
+    original(box);
     if (box.classList.contains("v2")) { startNew(box); return; }
     active = box; cur = 0;
     steps = JSON.parse(box.querySelector("script.steps").textContent);
@@ -212,6 +220,7 @@
   }
 
   function showNew() {
+    original(active);
     var shown = phase === "show";
     var now = lines(steps[cur].lines), before = [];
     for (var k = 0; k < cur; k++) before = before.concat(lines(steps[k].lines));
@@ -278,6 +287,8 @@
   close.addEventListener("click", stop);
   document.addEventListener("keydown", function (e) {
     if (!active) return;
+    // arrow keys and Escape belong to the text box while the learner types code
+    if (e.target && e.target.closest && e.target.closest("textarea, input, [contenteditable]")) return;
     var v2 = active.classList.contains("v2");
     if (e.key === "ArrowRight") { if (v2) goNext(); else next.click(); }
     if (e.key === "ArrowLeft") { if (v2) goBack(); else back.click(); }

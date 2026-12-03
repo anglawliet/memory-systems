@@ -1238,6 +1238,9 @@
       "class WordDictionary:\n    def __init__(self):\n        self.root = {}\n\n    def addWord(self, word):\n        node = self.root\n        for letter in word:\n            if letter not in node:\n                node[letter] = {}\n            node = node[letter]\n        node['$'] = True\n\n    def search(self, word):\n        current = [self.root]\n        for letter in word:\n            next_nodes = []\n            for node in current:\n",
       0, 1, 2
     ];
+    // The fixed lines before the gaps are an editor too (code-edit.js), and the run uses what is in it now
+    var headPre = $(".rc > pre.snip", box);
+    var fixedHead = window.CodeEdit && headPre ? window.CodeEdit.snip(headPre, parts[0]) : null;
     wireRun(box, function () {
       var empty = blanks.filter(function (b) { return !$("textarea", b).value.trim(); });
       if (empty.length) {
@@ -1245,7 +1248,7 @@
         return null;
       }
       return parts.map(function (p) {
-        if (typeof p === "string") return p;
+        if (typeof p === "string") return fixedHead ? fixedHead.compose() : p;
         var b = blanks[p], pad = new Array(+b.dataset.indent + 1).join(" ");
         return dedent($("textarea", b).value).map(function (l) { return l.trim() ? pad + l : ""; }).join("\n") + "\n";
       }).join("");
@@ -1293,5 +1296,8 @@
   // two rows on a phone: the first row is the common words, the second is this problem's names
   var WORDS_KEYS = [["if", "if "], ["not in", "not in "], ["for", "for "], ["return", "return "], ["node"], ["letter"], ["'$'"],
                     ["current"], ["next_nodes"], [".append(", ".append()", 1], ["True"], ["False"]];
-  if (window.CodeKeys) $$(".lv", lesson).forEach(function (lv) { window.CodeKeys.attach(lv, WORDS_KEYS); });
+  if (window.CodeKeys) $$(".lv", lesson).forEach(function (lv) {
+    window.CodeKeys.attach(lv, WORDS_KEYS);
+    if (window.CodeEdit) window.CodeEdit.barToGap(lv);
+  });
 })();

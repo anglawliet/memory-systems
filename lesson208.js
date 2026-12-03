@@ -435,6 +435,8 @@
   ];
   $$('.lv[data-lv="2"]', lesson).forEach(function (box) {
     var blanks = $$(".blank", box);
+    // The fixed lines before each gap are editors too (code-edit.js), and the run uses what is in them now
+    var fixed = window.CodeEdit ? $$(".rc > pre.snip", box).map(function (pre, i) { return BEFORE[i] ? window.CodeEdit.snip(pre, BEFORE[i]) : null; }) : [];
     blanks.forEach(function (b) {
       var ta = $("textarea", b), msg = $(".b-msg", b);
       codeKeys(ta);
@@ -458,7 +460,7 @@
       }
       return blanks.map(function (b, i) {
         var pad = new Array(+b.dataset.indent + 1).join(" ");
-        return BEFORE[i] + dedent($("textarea", b).value).map(function (l) { return l.trim() ? pad + l : ""; }).join("\n") + "\n";
+        return (fixed[i] ? fixed[i].compose() : BEFORE[i]) + dedent($("textarea", b).value).map(function (l) { return l.trim() ? pad + l : ""; }).join("\n") + "\n";
       }).join("");
     });
   });
@@ -481,5 +483,8 @@
 
   var WORDS_KEYS = [["if", "if "], ["not in", "not in "], ["return", "return "], ["node"], ["letter"], ["word"],
                     ["self.root"], ["'$'"], ["True"], ["False"], ["for", "for "], ["in", "in "]];
-  $$(".lv", lesson).forEach(function (lv) { window.CodeKeys.attach(lv, WORDS_KEYS); });
+  $$(".lv", lesson).forEach(function (lv) {
+    window.CodeKeys.attach(lv, WORDS_KEYS);
+    if (window.CodeEdit) window.CodeEdit.barToGap(lv);
+  });
 })();

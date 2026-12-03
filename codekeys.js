@@ -482,7 +482,7 @@
     var cs = getComputedStyle(ta);
     ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "tabSize",
      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth",
-     "borderLeftWidth", "borderRightWidth", "boxSizing"].forEach(function (k) { mirror.style[k] = cs[k]; });
+     "borderLeftWidth", "borderRightWidth", "boxSizing", "textIndent"].forEach(function (k) { mirror.style[k] = cs[k]; });
     mirror.style.width = ta.offsetWidth + "px";
     mirror.textContent = ta.value.slice(0, ta.selectionEnd);
     var mark = el("span", null, "\u200b");

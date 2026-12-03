@@ -917,6 +917,17 @@
 
     $$('.lv[data-lv="2"]', lesson).forEach(function (box) {
       var blanks = $$(".blank", box);
+      // The fixed lines around the gaps are editors too (code-edit.js). A pre before gap i holds
+      // cfg.before[i], and a pre after the last gap holds cfg.after. The run uses what is in them now.
+      var fixed = [], fixedAfter = null, seenGaps = 0;
+      $$(".rc > *", box).forEach(function (k) {
+        if (k.classList.contains("blank")) { seenGaps++; return; }
+        if (k.tagName !== "PRE" || !window.CodeEdit) return;
+        var last = seenGaps >= blanks.length, given = last ? cfg.after : (cfg.before || [])[seenGaps];
+        if (!given) return;
+        var ed = window.CodeEdit.snip(k, given);
+        if (last) fixedAfter = ed; else fixed[seenGaps] = ed;
+      });
       blanks.forEach(function (b) {
         var ta = $("textarea", b), msg = $(".b-msg", b);
         codeKeys(ta);
@@ -946,14 +957,14 @@
         box._gaps = [];
         var whole = blanks.map(function (b, i) {
           var pad = new Array(+b.dataset.indent + 1).join(" ");
-          var given = cfg.before[i] || "";
+          var given = fixed[i] ? fixed[i].compose() : cfg.before[i] || "";
           lineNo += given.split("\n").length - 1;
           var mine = dedent($("textarea", b).value).map(function (l) { return l.trim() ? pad + l : ""; }).join("\n") + "\n";
           var n = mine.split("\n").length - 1;
           box._gaps.push([lineNo, lineNo + n - 1]);
           lineNo += n;
           return given + mine;
-        }).join("") + (cfg.after || "");
+        }).join("") + (fixedAfter ? fixedAfter.compose() : cfg.after || "");
         return whole;
       });
       logRow(box);
@@ -1041,7 +1052,10 @@
     var keys = (cfg.keys || []).concat([["return", "return "], ["for", "for "], ["in", "in "], ["if", "if "]]);
     var seen = {};
     keys = keys.filter(function (k) { if (seen[k[0]]) return false; seen[k[0]] = 1; return true; });
-    if (window.CodeKeys) $$(".lv", lesson).forEach(function (lv) { window.CodeKeys.attach(lv, keys); });
+    if (window.CodeKeys) $$(".lv", lesson).forEach(function (lv) {
+      window.CodeKeys.attach(lv, keys);
+      if (window.CodeEdit) window.CodeEdit.barToGap(lv);
+    });
   });
 })();
 

@@ -1808,3 +1808,38 @@ a.card::before{display:none!important}
 .wi-gt{min-width:0;overflow-wrap:anywhere}
 .wi-again{display:flex;gap:10px}
 .wi-again .lbtn{flex:1 1 0}
+/* 63. Every code view is an editor (code-edit.js). A click on the code opens a text box at the same
+   spot, with the same text size, and the view is drawn again from the text box when it loses focus. */
+.ce-view{cursor:text}
+.ce-view:focus{outline:none}
+.ce-view:focus-visible{outline:2px solid #60a5fa!important;outline-offset:-2px}
+/* the text box shows its own cursor, so it needs no ring; the fixed lines get a blue frame while typing */
+textarea.ce-ta:focus,textarea.ce-ta:focus-visible{outline:none!important}
+.rc>.ce-wrap:focus-within{border-color:#60a5fa}
+.ce-wrap{position:relative}
+textarea.ce-ta{display:block;width:100%;box-sizing:border-box;margin:0;border:0;border-radius:0;outline:none;resize:none;background:transparent;overflow:hidden;
+  font-family:'JetBrains Mono',ui-monospace,monospace;color:#e6e9ef;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:4;
+  font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;min-height:0}
+.code-text textarea.ce-ta{padding:0 8px 0 10px}
+.rc>.ce-wrap{background:#1b212b;border:1px solid #2a313c}
+.rc textarea.ce-ta{padding:10px 12px}
+@media(max-width:759px){.rc textarea.ce-ta{padding:10px 8px}}
+.rc>.ce-wrap:first-child{border-radius:10px 10px 0 0}
+.rc>.ce-wrap:first-child+pre.snip{border-radius:10px 10px 0 0!important}
+/* phones: typing boxes use 16px text, so the phone never zooms in */
+@media (pointer:coarse){textarea.ce-ta{font-size:16px!important}}
+/* the colored copy behind the text box uses the code box's own colors, so nothing changes color when it opens
+   (the k- rules also cover the phone's full-screen editor, where the copy moves out of .ce-wrap) */
+.ce-wrap .hl-back{background:transparent;color:#e6e9ef}
+.hl-back .k-kw{color:#ff79b0}
+.hl-back .k-def{color:#ffd866}
+.hl-back .k-bi{color:#78dce8}
+.hl-back .k-const,.hl-back .k-num{color:#56c8ff}
+.hl-back .k-self{color:#9fb6ff}
+.hl-back .k-str{color:#b8e986}
+.hl-back .k-com{color:#8a93a6;font-style:italic}
+/* 64. Code views made by players (step cards, walkthroughs, Trace my code) open an editor on the first click (code-edit.js) */
+pre.snip,.trace-code{cursor:text}
+/* 65. A long line that wraps while typing continues 8 characters in, so each new line of code stands out
+   from the wrapped part of the line above. A text box can only use one amount for every line. */
+.lsn textarea,.code-full textarea{text-indent:8ch hanging each-line}

@@ -6613,7 +6613,7 @@ true
 "habit": "R",
 "kind": "fix",
 "fn": "rotated_min",
-"task": "`nums` is a sorted list of different numbers that was rotated. Rotated means some numbers from the front moved to the back in order, so [1, 2, 3, 4, 5] can become [4, 5, 1, 2, 3]. Return the smallest number. The code uses binary search: it compares the middle number `nums[mid]` with `nums[high]`. If the middle is bigger, the smallest number lies to the right of mid. Otherwise it lies at mid or to its left. For example, `rotated_min([2, 3, 4, 1])` gives `1`. low 0, high 3: mid 1 holds 3, and 3 > 1, so low becomes 2. mid 2 holds 4, and 4 > 1, so low becomes 3. low and high meet at 3, which holds 1.",
+"task": "`nums` is a sorted list of different numbers that was then rotated. Rotated means some numbers from the front moved to the back, in the same order. For example, [10, 20, 30, 40] can become [30, 40, 10, 20]. Return the smallest number in the list. The code uses binary search. The search keeps a stretch of the list that must hold the smallest number, and each round throws away about half of that stretch. Each round compares the middle number of the stretch with the last number of the stretch. If the middle number is bigger, the list drops somewhere after the middle, so the smallest number lies to the right of the middle. Otherwise, the smallest number is the middle number itself or lies to its left. For example, `rotated_min([20, 30, 40, 10])` gives `10`. The stretch starts as the whole list. The middle number is 30 and the last number is 10. 30 is bigger than 10, so the search throws away 20 and 30 and keeps 40 and 10. The middle number is now 40, and 40 is also bigger than 10, so the search throws away 40. Only 10 is left, so the answer is 10.",
 "code": "def rotated_min(nums):\n    low = 0\n    high = len(nums) - 2\n    while low < high:\n        mid = (low + high) // 2\n        if nums[mid] > nums[high]:\n            low = mid + 1\n        else:\n            high = mid\n    return nums[low]",
 "bug": [
 3,
@@ -6622,19 +6622,19 @@ true
 "fix": "    high = len(nums) - 1",
 "tests": [
 [
-"rotated_min([4, 5, 1, 2, 3])",
-1
+"rotated_min([40, 50, 10, 20, 30])",
+10
 ],
 [
-"rotated_min([2, 3, 4, 1])",
-1
+"rotated_min([20, 30, 40, 10])",
+10
 ],
 [
-"rotated_min([7])",
-7
+"rotated_min([70])",
+70
 ]
 ],
-"why": "`high = len(nums) - 2` leaves the last number out of the search. In [2, 3, 4, 1] the smallest number sits at the end, so the search never saw it and returned 2. Start with `high = len(nums) - 1`, the last position. Check that a search can reach both the first and the last item.",
+"why": "`high = len(nums) - 2` leaves the last number out of the search. In [20, 30, 40, 10] the smallest number sits at the end, so the search never saw it and returned 20. Start with `high = len(nums) - 1`, the last position. Check that a search can reach both the first and the last item.",
 "domain": "Binary search",
 "jobs": [
 [

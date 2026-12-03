@@ -156,6 +156,8 @@
   }
   // a pre's code: the .snl lines if it has them, otherwise its text without the button
   function preText(pre) {
+    // a pre that is also an editor (code-edit.js) keeps its real code, with 4-space indents
+    if (pre.dataset.src != null) return pre.dataset.src + "\n";
     var lines = pre.querySelectorAll(".snl");
     if (lines.length) // the page halves each indent to fit a phone, so double it back for real Python
       return Array.prototype.map.call(lines, function (l) {

@@ -454,12 +454,18 @@
       });
     });
     var head = "class Solution:\n    def findWords(self, board, words):\n        root = {}\n        for word in words:\n            node = root\n            for letter in word:\n                if letter not in node:\n                    node[letter] = {}\n                node = node[letter]\n            node['$'] = word\n\n        found = []\n        for r in range(len(board)):\n            for c in range(len(board[0])):\n                self.dfs(board, r, c, root, found)\n        return found\n\n    def dfs(self, board, r, c, node, found):\n";
+    // The given findWords code (in its fold) and the dfs line are editors too (code-edit.js), and the run
+    // uses what is in them now. The fold holds the head up to "return found", and the line holds the rest.
+    var cut = head.indexOf("\n    def dfs"), givenPre = $(".rc details.given pre.snip", box), dfsPre = $(".rc > pre.snip", box);
+    var fixedA = window.CodeEdit && givenPre && cut > 0 ? window.CodeEdit.snip(givenPre, head.slice(0, cut)) : null;
+    var fixedB = fixedA && dfsPre ? window.CodeEdit.snip(dfsPre, head.slice(cut)) : null;
     wireRun(box, function () {
       if (blanks.some(function (b) { return !$("textarea", b).value.trim(); })) {
         $(".run-status", box).textContent = "Please fill in every gap first, and press Hint if you are stuck.";
         return null;
       }
-      return head + blanks.map(function (b) {
+      var start = fixedA && fixedB ? fixedA.compose() + fixedB.compose() : head;
+      return start + blanks.map(function (b) {
         var pad = new Array(+b.dataset.indent + 1).join(" ");
         return dedent($("textarea", b).value).map(function (l) { return l.trim() ? pad + l : ""; }).join("\n") + "\n";
       }).join("");
@@ -484,5 +490,8 @@
 
   var WORDS_KEYS = [["if", "if "], ["not in", "not in "], ["return"], ["node"], ["letter"], ["board"], ["found"],
                     ["self.dfs(", "self.dfs()", 1], ["'$'"], ["'#'"], ["len(", "len()", 1], ["del", "del "]];
-  $$(".lv", lesson).forEach(function (lv) { window.CodeKeys.attach(lv, WORDS_KEYS); });
+  $$(".lv", lesson).forEach(function (lv) {
+    window.CodeKeys.attach(lv, WORDS_KEYS);
+    if (window.CodeEdit) window.CodeEdit.barToGap(lv);
+  });
 })();

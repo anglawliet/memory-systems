@@ -68,7 +68,8 @@
     original(active);
     var now = lines(steps[cur].lines), before = [];
     for (var k = 0; k < cur; k++) before = before.concat(lines(steps[k].lines));
-    var summary = now.length === 0;
+    // only a last step without code is the summary that shows the whole solution
+    var summary = now.length === 0 && cur === steps.length - 1;
     active.classList.toggle("summary", summary);
     active.querySelectorAll("[data-l]").forEach(function (el) {
       var l = +el.dataset.l;
@@ -224,7 +225,9 @@
     var shown = phase === "show";
     var now = lines(steps[cur].lines), before = [];
     for (var k = 0; k < cur; k++) before = before.concat(lines(steps[k].lines));
-    var all = shown && now.length === 0;
+    // an idea-only step in the middle of the walk shows the code built so far;
+    // only a last step without code shows the whole solution
+    var all = shown && now.length === 0 && cur === steps.length - 1;
     var rows = active.querySelectorAll(".code-inner > *");
     var seen = [];
     rows.forEach(function (el) {
@@ -251,7 +254,7 @@
       el.classList.toggle("hid", !vis);
     });
     var last = cur === steps.length - 1;
-    card.querySelector(".bi-step").textContent = now.length ? "Step " + (cur + 1) + " of " + steps.length : "Wrap up";
+    card.querySelector(".bi-step").textContent = !now.length && cur === steps.length - 1 ? "Wrap up" : "Step " + (cur + 1) + " of " + steps.length;
     var dots = "";
     for (var d = 0; d < steps.length; d++) dots += '<i class="' + (d < cur ? "done" : d === cur ? "cur" : "") + '"></i>';
     card.querySelector(".bi-dots").innerHTML = dots;

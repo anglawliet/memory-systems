@@ -442,7 +442,7 @@
       clearArm = false;
       if (final) {
         ask.textContent = "Run your whole " + WHAT;
-        doP.textContent = "This is your " + WHAT + ", built from your own steps. You can still change any line in it. Run it on the real tests to see whether every piece works together.";
+        doP.textContent = "Your steps now make the whole " + WHAT + ". You can still change any line. Run it on the real tests to see whether every piece works together.";
         slot.wrap.hidden = true;
         go.textContent = "Run the tests";
         if (runRes) results(runRes);

@@ -566,6 +566,10 @@
     if (back.parentNode !== parent || back.nextSibling !== ta) parent.insertBefore(back, ta);
     if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
     var cs = getComputedStyle(ta);
+    // a line height such as 21.7px is rounded differently by the text box and by the colored copy,
+    // so the lines drift apart by a pixel; a whole number of pixels keeps every line together
+    var lh = parseFloat(cs.lineHeight);
+    if (lh && Math.abs(lh - Math.round(lh)) > 0.01) { ta.style.lineHeight = Math.round(lh) + "px"; cs = getComputedStyle(ta); }
     COPY.forEach(function (k) { back.style[k] = cs[k]; });
     back.style.borderStyle = "solid";
     back.style.borderColor = "transparent";
@@ -573,6 +577,16 @@
     back.style.top = ta.offsetTop + "px";
     back.style.width = ta.offsetWidth + "px";
     back.style.height = ta.offsetHeight + "px";
+    // offsetLeft and offsetTop are whole pixels, but the text box can sit between two pixels.
+    // Move the colored copy by the leftover part, so the cursor always sits exactly on the drawn text.
+    var rt = ta.getBoundingClientRect(), rb = back.getBoundingClientRect();
+    if (rt.width && rb.width) {
+      var dx = rt.left - rb.left, dy = rt.top - rb.top;
+      if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
+        back.style.left = (ta.offsetLeft + dx) + "px";
+        back.style.top = (ta.offsetTop + dy) + "px";
+      }
+    }
     back.style.display = ta.offsetParent === null && !ta.offsetWidth ? "none" : "";
     if (back._v !== ta.value || back._s !== syn) { back._v = ta.value; back._s = syn; back.innerHTML = shade(ta.value, syn); }
     back.scrollTop = ta.scrollTop;

@@ -223,7 +223,19 @@
       if (missing.length && extra.length) return head + " You wrote " + list(extra) + ", and this line needs " + list(missing) + " instead.";
       if (missing.length) return head + " The line still needs " + list(missing) + ".";
       if (extra.length) return head + " This line does not need " + list(extra) + ".";
-      return head + " The words are right, so check the symbols and their order: the minus sign, the brackets ( ) and [ ], and the colon at the end.";
+      // a = b written as b = a: the words match, but the two sides are swapped
+      var as = function (t) { var m = t.match(/^([^=<>!]+?)\s*=\s*([^=].*)$/); return m ? [m[1].trim(), m[2].trim()] : null; };
+      var se = as(exp), sg = as(got);
+      if (se && sg && se[0] === sg[1] && se[1] === sg[0])
+        return head + " The two sides of = are swapped. The name that stores the value goes on the left of =, and the value goes on the right.";
+      // name only the symbols this line really uses
+      var sym = [];
+      if (/-/.test(exp)) sym.push("the minus sign");
+      if (/[()]/.test(exp)) sym.push("the brackets ( )");
+      if (/[\[\]]/.test(exp)) sym.push("the brackets [ ]");
+      if (/:\s*$/.test(exp)) sym.push("the colon at the end");
+      var says = sym.length < 2 ? sym.join("") : sym.slice(0, -1).join(", ") + " and " + sym[sym.length - 1];
+      return head + " The words are right, so check their order" + (sym.length ? " and " + says : "") + ".";
     }
     if (j >= 0) {
       if (what(j)) return "Your step has " + have + ", and this step needs " + need + ". You still need the line that " + what(j) + ".";
@@ -364,7 +376,6 @@
 
     /* the card */
     var box = el("div", "wi");
-    var intro = el("p", "wi-intro", "Each step tells you one job in plain words. You write the code for that job, and the check tells you whether it does the job. Every code box is an editor, so you can change any line. When every step is done, your whole " + WHAT + " runs on the real tests.");
     var q = el("div", "wi-q");
     q.appendChild(el("h5", "wi-qh", "The question"));
     var qp = el("p"); qp.innerHTML = rich(data.question); q.appendChild(qp);
@@ -397,7 +408,7 @@
     var nav = el("div", "wi-nav"), back = btn("lbtn ghost wi-back", "Back"), go = btn("lbtn wi-go", "Check");
     nav.appendChild(back); nav.appendChild(go);
     card.appendChild(top); card.appendChild(ask); card.appendChild(doP); card.appendChild(ed); card.appendChild(fb); card.appendChild(ans); card.appendChild(nav);
-    box.appendChild(intro); box.appendChild(q); box.appendChild(card);
+    box.appendChild(q); box.appendChild(card);
 
     function paint(t) { if (window.CodeKeys && window.CodeKeys.paint) window.CodeKeys.paint(t); }
     function lineCount(t) { return t.replace(/\s+$/, "").split("\n").length; }

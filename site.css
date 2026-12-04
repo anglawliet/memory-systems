@@ -1840,6 +1840,3 @@ textarea.ce-ta{display:block;width:100%;box-sizing:border-box;margin:0;border:0;
 .hl-back .k-com{color:#8a93a6;font-style:italic}
 /* 64. Code views made by players (step cards, walkthroughs, Trace my code) open an editor on the first click (code-edit.js) */
 pre.snip,.trace-code{cursor:text}
-/* 65. A long line that wraps while typing continues 8 characters in, so each new line of code stands out
-   from the wrapped part of the line above. A text box can only use one amount for every line. */
-.lsn textarea,.code-full textarea{text-indent:8ch hanging each-line}

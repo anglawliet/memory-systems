@@ -407,7 +407,11 @@
     ans.hidden = true;
     var nav = el("div", "wi-nav"), back = btn("lbtn ghost wi-back", "Back"), go = btn("lbtn wi-go", "Check");
     nav.appendChild(back); nav.appendChild(go);
-    card.appendChild(top); card.appendChild(ask); card.appendChild(doP); card.appendChild(ed); card.appendChild(fb); card.appendChild(ans); card.appendChild(nav);
+    // the key hint shows only on screens with a keyboard and mouse (site.css hides it on touch screens)
+    var mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318" : "Ctrl";
+    var keys = el("p", "wi-keys");
+    keys.innerHTML = "Press <kbd>" + mod + " + Enter</kbd> to check your step. After a wrong try, press <kbd>" + mod + " + Shift + Enter</kbd> to show or hide the answer.";
+    card.appendChild(top); card.appendChild(ask); card.appendChild(doP); card.appendChild(ed); card.appendChild(fb); card.appendChild(ans); card.appendChild(nav); card.appendChild(keys);
     box.appendChild(q); box.appendChild(card);
 
     function paint(t) { if (window.CodeKeys && window.CodeKeys.paint) window.CodeKeys.paint(t); }
@@ -515,8 +519,18 @@
       ss.text = ta.value;
       var mine = parse(ss.text);
       if (mine.length && s.forms.some(function (f) { return accepts(mine, f); })) {
+        // a correct step moves straight on, so one click is enough
+        var doneAt = st.at;
         accept("ok");
-        say("ok"); updateGo(); paint(ta);
+        next();
+        fb.textContent = ""; fb.className = "wi-fb ok";
+        fb.appendChild(el("p", "wi-ok", "Correct. Step " + (doneAt + 1) + " is now in your code above."));
+        // the cursor waits in the next box, so the learner keeps typing without the mouse
+        if (window.matchMedia("(pointer: fine)").matches) {
+          var box2 = st.at >= N ? sofar.ta : ta;
+          box2.focus({ preventScroll: true });
+          box2.setSelectionRange(box2.value.length, box2.value.length);
+        }
         return;
       }
       if (!mine.length) { say("no", hint(s, ss.text, vocab)); return; }
@@ -546,7 +560,8 @@
       ss.text = ta.value; save();
       if (!later.wrap.hidden) { laterLn(); paint(later.ta); }
       // a changed step needs a new check before Next
-      if (ss.done && ss.text !== ss.acc && /ok|kept/.test(fb.className)) { fb.textContent = ""; fb.className = "wi-fb"; }
+      // the note about the last correct step goes away once the learner types in the new step
+      if (/ok|kept/.test(fb.className) && (!ss.done || ss.text !== ss.acc)) { fb.textContent = ""; fb.className = "wi-fb"; }
       updateGo();
     });
     // editing the code so far (or the whole function on the last stage) is saved as the head
@@ -560,6 +575,13 @@
       if (st.at < N) { ta.dataset.ln = String(lineCount(sofar.ta.value) + 1); paint(ta); if (!later.wrap.hidden) { laterLn(); paint(later.ta); } }
     });
     later.ta.addEventListener("input", headEdit);
+    // Ctrl + Shift + Enter opens or closes the answer after a wrong try
+    ta.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || !e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var showB = fb.querySelector(".wi-show");
+      if (showB) { showB.click(); ta.focus({ preventScroll: true }); }
+    });
     editorKeys(ta, function () { go.click(); });
     editorKeys(sofar.ta, function () { if (st.at >= N) go.click(); });
     editorKeys(later.ta, null);

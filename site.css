@@ -1791,6 +1791,9 @@ a.card::before{display:none!important}
 .lsn .wi-fb .wi-status{color:var(--ink-3)}
 .wi-more,.wi-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wi-nav{grid-template-columns:1fr 1.6fr;margin-top:16px}
+.wi-keys{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink-3);text-align:justify}
+.wi-keys kbd{font-family:inherit;font-size:12px;font-weight:600;padding:2px 6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+@media (hover:none),(pointer:coarse){.wi-keys{display:none}}
 .wi-more{margin:0 0 10px}
 .lsn .wi .lbtn{min-height:44px;height:44px;padding:0 12px;font:650 16px Inter,system-ui,sans-serif;border-radius:12px;white-space:nowrap;display:flex;align-items:center;justify-content:center;line-height:1}
 .lsn .wi .lbtn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}

@@ -408,9 +408,8 @@
     var nav = el("div", "wi-nav"), back = btn("lbtn ghost wi-back", "Back"), go = btn("lbtn wi-go", "Check");
     nav.appendChild(back); nav.appendChild(go);
     // the key hint shows only on screens with a keyboard and mouse (site.css hides it on touch screens)
-    var mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318" : "Ctrl";
     var keys = el("p", "wi-keys");
-    keys.innerHTML = "Press <kbd>" + mod + " + Enter</kbd> to check your step. After a wrong try, press <kbd>" + mod + " + Shift + Enter</kbd> to show or hide the answer.";
+    keys.innerHTML = "Hold <kbd>Tab</kbd> and press <kbd>Enter</kbd> to check your step.";
     card.appendChild(top); card.appendChild(ask); card.appendChild(doP); card.appendChild(ed); card.appendChild(fb); card.appendChild(ans); card.appendChild(nav); card.appendChild(keys);
     box.appendChild(q); box.appendChild(card);
 
@@ -575,13 +574,31 @@
       if (st.at < N) { ta.dataset.ln = String(lineCount(sofar.ta.value) + 1); paint(ta); if (!later.wrap.hidden) { laterLn(); paint(later.ta); } }
     });
     later.ta.addEventListener("input", headEdit);
-    // Ctrl + Shift + Enter opens or closes the answer after a wrong try
-    ta.addEventListener("keydown", function (e) {
-      if (e.key !== "Enter" || !e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      var showB = fb.querySelector(".wi-show");
-      if (showB) { showB.click(); ta.focus({ preventScroll: true }); }
-    });
+    /* Holding Tab and pressing Enter checks the step. Tab alone still indents, but the indent
+       is added when Tab is released, so a Tab that belongs to Tab + Enter adds no indent. */
+    function tabEnter(box, run) {
+      var held = false, used = false;
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && box.selectionStart === box.selectionEnd) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (!e.repeat) { held = true; used = false; }
+          return;
+        }
+        if (e.key === "Enter" && held) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          used = true;
+          run();
+        }
+      });
+      box.addEventListener("keyup", function (e) {
+        if (e.key !== "Tab" || !held) return;
+        held = false;
+        if (!used) insert(box, "    ");
+      });
+      box.addEventListener("blur", function () { held = false; });
+    }
+    tabEnter(ta, function () { go.click(); });
+    tabEnter(sofar.ta, function () { if (st.at >= N) go.click(); });
     editorKeys(ta, function () { go.click(); });
     editorKeys(sofar.ta, function () { if (st.at >= N) go.click(); });
     editorKeys(later.ta, null);

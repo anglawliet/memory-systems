@@ -1895,16 +1895,4 @@ pre.snip,.trace-code{cursor:text}
 .ckb-k.down{background:#2c4677;color:#cfe0ff}
 .ckb-keys .ckb-row:nth-child(2){padding:0 5%}
 
-/* Write it on a laptop: the same screen, typed on the laptop's own keyboard, so the on-screen keys are hidden */
-.wp.desk{padding:0 max(0px,calc((100vw - 920px) / 2));background:#141518}
-.wp.desk .ckb{display:none}
-.wp.desk .wp-top{padding-top:16px}
-.wp.desk .wp-code{border-left:1px solid #2b2e34;border-right:1px solid #2b2e34}
-.wp.desk .wp-chip,.wp.desk .wp-hint,.wp.desk .wp-check{height:42px;cursor:pointer}
-.wp.desk .wp-sug{height:42px}
-.wp.desk .wp-chip{font-size:15px}
-.wp.desk .wp-code{font-size:15px}
 .wp-ask code{background:#2a2d33;color:#e6e9ef;border-radius:5px;padding:1px 5px;font-size:15px}
-.wp-keys{display:none;margin:8px 6px 2px;font-size:13px;color:#9a9ca3}
-.wp.desk .wp-keys{display:block}
-.wp-keys kbd{font:600 12px Inter,system-ui,sans-serif;padding:2px 6px;border:1px solid #3a3d44;border-radius:5px;background:#2a2d33;color:#ecebe7}

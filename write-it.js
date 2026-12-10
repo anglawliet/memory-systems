@@ -409,7 +409,7 @@
     nav.appendChild(back); nav.appendChild(go);
     // the key hint shows only on screens with a keyboard and mouse (site.css hides it on touch screens)
     var keys = el("p", "wi-keys");
-    keys.innerHTML = "Click the box above, or press <kbd>Enter</kbd> in it, to start writing.";
+    keys.innerHTML = "Hold <kbd>Tab</kbd> and press <kbd>Enter</kbd> to check your step.";
     card.appendChild(top); card.appendChild(ask); card.appendChild(doP); card.appendChild(ed); card.appendChild(fb); card.appendChild(ans); card.appendChild(nav); card.appendChild(keys);
     box.appendChild(q); box.appendChild(card);
 
@@ -718,11 +718,10 @@
     }
 
 
-    /* ---------- The Write it screen (phones and laptops) ----------
-       Tapping or clicking the step box opens one full screen that stays open from step to step:
-       the step's question on top, the code so far with the step's box in place, and suggestions
-       with Hint and Check at the bottom. A phone also gets our code keyboard there; a laptop
-       types on its own keyboard. A correct step moves on by itself after a short
+    /* ---------- The phone screen ----------
+       On a phone, tapping the step box opens one full screen that stays open from step to step:
+       the step's question on top, the code so far with the step's box in place, and our code
+       keyboard with suggestions, Hint and Check at the bottom. A correct step moves on by itself after a short
        pause, and return on an empty line or Check checks it. After the last step the screen
        closes and the tests run. The step box is the same text box as in the card, so saving,
        the check and the hints all work as before. */
@@ -745,23 +744,6 @@
       var kb = CK.keyboard(function () { return ta; }, { enterEmpty: function () { doCheck(); }, moved: refresh });
       bar.appendChild(kb.el);
       scr.appendChild(head); scr.appendChild(code); scr.appendChild(bar);
-      if (!TOUCH) {
-        scr.classList.add("desk");
-        var keysP = el("p", "wp-keys");
-        keysP.innerHTML = "Press <kbd>Enter</kbd> on an empty line to check. <kbd>Esc</kbd> closes this screen.";
-        bar.appendChild(keysP);
-        // Enter on an empty line checks, and Esc closes; these run before the box's own keys
-        scr.addEventListener("keydown", function (e) {
-          if (!open) return;
-          if (e.key === "Escape") { e.preventDefault(); close(); return; }
-          if (e.key !== "Enter" || e.target !== ta || e.shiftKey || e.altKey) return;
-          var b = ta.value.slice(0, ta.selectionStart), line = b.slice(b.lastIndexOf("\n") + 1);
-          if (!e.ctrlKey && !e.metaKey && line.trim()) return;
-          e.preventDefault(); e.stopImmediatePropagation();
-          if (!line.trim() && b.charAt(b.length - 1) === "\n") { ta.setSelectionRange(b.length - 1 - line.length, ta.selectionEnd); insert(ta, ""); }
-          doCheck();
-        }, true);
-      }
       scr.hidden = true;
       scr.setAttribute("role", "dialog");
       document.body.appendChild(scr);
@@ -893,7 +875,7 @@
         hadZf = ta.classList.contains("zf");
         ta.classList.remove("zf");
         ta.readOnly = false;
-        if (TOUCH) ta.setAttribute("inputmode", "none");
+        ta.setAttribute("inputmode", "none");
         scr.hidden = false;
         document.documentElement.classList.add("cf-lock");
         document.body.style.top = -y + "px";
@@ -924,13 +906,30 @@
         var r = card.getBoundingClientRect();
         window.scrollTo({ top: window.scrollY + r.top - 80, behavior: "instant" });
       }
-      // in the card, the step box only opens the Write it screen
+      // in the card, the step box only opens the phone screen
       ta.readOnly = true;
       ta.addEventListener("click", openScr);
-      ta.addEventListener("keydown", function (e) { if (!open && e.key === "Enter") { e.preventDefault(); openScr(); } });
       return { update: update, check: doCheck, isOpen: function () { return open; } };
     }
-    if (window.CodeKeys && window.CodeKeys.keyboard) { ta.classList.add("ck-own"); phone = phoneScreen(); }
+    if (TOUCH && window.CodeKeys && window.CodeKeys.keyboard) { ta.classList.add("ck-own"); phone = phoneScreen(); }
+
+    /* On a laptop the step is typed in the card. A correct step checks itself after a short
+       pause and moves on, and after the last step the tests run, so no click is needed. */
+    if (!TOUCH) {
+      var autoT = 0;
+      ta.addEventListener("input", function () {
+        clearTimeout(autoT);
+        var at = st.at, s = steps[at];
+        if (!s) return;
+        var mine = parse(ta.value);
+        if (!mine.length || !s.forms.some(function (f) { return accepts(mine, f); })) return;
+        autoT = setTimeout(function () {
+          if (st.at !== at) return;
+          check();
+          if (st.at >= N) run();
+        }, 700);
+      });
+    }
     window.addEventListener("resize", place);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
 

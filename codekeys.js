@@ -113,7 +113,8 @@
     var tas = $$("textarea", lv);
     if (!tas.length) return;
     tas.forEach(fixTa);
-    if (TOUCH) return fullScreen(tas, lv, WORDS_KEYS);
+    // a box marked ck-own opens its own phone screen (Write it), so the full-screen editor skips it
+    if (TOUCH) return fullScreen(tas.filter(function (ta) { return !ta.classList.contains("ck-own"); }), lv, WORDS_KEYS);
     // on a laptop the bar of symbol keys sits above the box you are typing in
     var bar = el("div", "kbar"), sym = el("div", "kb-sym"), words = el("div", "kb-w");
     var cur = tas[0];
@@ -174,6 +175,10 @@
     var lesson = lv.closest(".lsn") || document, texts = [];
     $$('.lv[data-lv="2"] pre', lesson).forEach(function (p) { texts.push(p.textContent); });
     $$('.lv[data-lv="2"] .blank', lesson).forEach(function (b) { if (b.dataset.answer) texts.push(b.dataset.answer); });
+    return corpusFrom(texts, words);
+  }
+  // the word list for suggestions, from any solution text (Write it passes its own steps)
+  function corpusFrom(texts, words) {
     var lines = [];
     texts.join("\n").split("\n").forEach(function (l) {
       l = l.trim();
@@ -609,5 +614,123 @@
   } else setInterval(paintAll, 500);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintAll);
 
-  window.CodeKeys = { attach: keyBar, grow: grow, caretY: caretY, suggest: suggest, buildCorpus: buildCorpus, colorLine: colorLine, paint: paint };
+
+  /* The code keyboard, shared by every phone editor that wants it (Write it uses it now).
+     keyboard(getTa, opts) returns { el, draw }. getTa() gives the box to type into.
+     opts.enterEmpty() runs when return is pressed on an empty line (Write it checks the step).
+     Operator keys add the spaces around them: "=" gives " = ", "+" then "=" gives " += ",
+     and a minus right after "=", "(" or "," stays tight for a negative number, like "-1". */
+  var OPS = "=<>+-*/%!";
+  function keyboard(getTa, opts) {
+    opts = opts || {};
+    var box = el("div", "ckb"), symRow = el("div", "ckb-row ckb-sym"), keys = el("div", "ckb-keys");
+    box.appendChild(symRow); box.appendChild(keys);
+    var shift = false, page = "abc";
+    function ta() { return getTa(); }
+    function before() { var t = ta(); return t.value.slice(0, t.selectionStart); }
+    function type(text, back) { var t = ta(); if (!t) return; put(t, text, back); }
+    function key(row, label, act, cls, repeat) {
+      var b = el("button", "ckb-k" + (cls ? " " + cls : ""), label);
+      b.type = "button";
+      var timer = 0, again = 0;
+      function stop() { clearTimeout(timer); clearInterval(again); b.classList.remove("down"); }
+      b.addEventListener("touchstart", function (ev) {
+        ev.preventDefault(); b.classList.add("down");
+        if (repeat) { act(); timer = setTimeout(function () { again = setInterval(act, 60); }, 420); }
+      }, { passive: false });
+      b.addEventListener("touchend", function (ev) { ev.preventDefault(); var was = b.classList.contains("down"); stop(); if (!repeat && was) act(); });
+      b.addEventListener("touchcancel", stop);
+      b.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
+      b.addEventListener("click", function () { act(); });
+      row.appendChild(b);
+      return b;
+    }
+    function op(ch) {
+      var b = before(), t = ta();
+      // "=" after an operator joins it: "+ " then "=" becomes "+= "
+      if (ch === "=" && /[=<>+\-*\/%!] $/.test(b)) {
+        t.setSelectionRange(b.length - 1, t.selectionEnd);
+        type(ch + " "); return;
+      }
+      var last = b.replace(/ +$/, "").slice(-1), gap = b && !/[ (\[\n]$/.test(b) ? " " : "";
+      if (ch === "-" && (!last || /[=(\[,:<>+\-*\/]/.test(last) || /\n\s*$/.test(b))) { type(gap + "-"); return; }
+      type(gap + ch + " ");
+    }
+    function sym(ch) {
+      if (OPS.indexOf(ch) >= 0) return op(ch);
+      var t = ta(), s = t.selectionStart;
+      if ((ch === ")" || ch === "]" || ch === "'") && s === t.selectionEnd && t.value.charAt(s) === ch) { t.setSelectionRange(s + 1, s + 1); changed(); return; }
+      if (PAIRS[ch]) return type(ch + PAIRS[ch], 1);
+      type(ch);
+    }
+    function changed() { if (opts.moved) opts.moved(); }
+    function backspace() {
+      var t = ta(); if (!t) return;
+      var v = t.value, s = t.selectionStart, e = t.selectionEnd;
+      t.focus({ preventScroll: true });
+      if (s === e) {
+        if (!s) return;
+        var ls = v.lastIndexOf("\n", s - 1) + 1, head = v.slice(ls, s);
+        if (PAIRS[v.charAt(s - 1)] && v.charAt(s) === PAIRS[v.charAt(s - 1)]) { s -= 1; e += 1; }
+        else if (head && !head.trim() && head.length % 4 === 0) s -= 4;
+        else s -= 1;
+        t.setSelectionRange(s, e);
+      }
+      try { if (!document.execCommand("delete")) throw 0; } catch (x) {
+        t.setRangeText("", t.selectionStart, t.selectionEnd, "end");
+        t.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+    // a new line keeps the indent, and goes one step deeper after a colon
+    function enter() {
+      var b = before(), line = b.slice(b.lastIndexOf("\n") + 1);
+      if (!line.trim() && opts.enterEmpty) {
+        var t = ta();
+        if (b.charAt(b.length - 1) === "\n") { t.setSelectionRange(b.length - 1 - line.length, t.selectionEnd); type(""); }
+        opts.enterEmpty(); return;
+      }
+      var ind = line.match(/^ */)[0];
+      if (/:\s*$/.test(line)) ind += "    ";
+      type("\n" + ind);
+    }
+    function move(d) {
+      var t = ta(); if (!t) return;
+      var p = Math.max(0, Math.min(t.value.length, t.selectionStart + d));
+      t.focus({ preventScroll: true }); t.setSelectionRange(p, p); changed();
+    }
+    function draw() {
+      symRow.textContent = "";
+      key(symRow, "⇥", function () { press(ta(), ["", "tab"]); }, "ckb-act");
+      key(symRow, "⇤", function () { press(ta(), ["", "untab"]); }, "ckb-act");
+      [":", "(", ")", "[", "]", "'", "=", "<", "+", "-"].forEach(function (ch) { key(symRow, ch, function () { sym(ch); }); });
+      keys.textContent = "";
+      var rows = page === "abc" ? LETTERS : NUMBERS;
+      rows.forEach(function (r, i) {
+        var row = el("div", "ckb-row");
+        if (i === 2 && page === "abc") key(row, "⇧", function () { shift = !shift; draw(); }, "ckb-act ckb-wide" + (shift ? " on" : ""));
+        r.split("").forEach(function (ch) {
+          key(row, page === "abc" && shift ? ch.toUpperCase() : ch, function () {
+            if (page !== "abc") { if (OPS.indexOf(ch) >= 0) op(ch); else type(ch); return; }
+            type(shift ? ch.toUpperCase() : ch);
+            if (shift) { shift = false; draw(); }
+          });
+        });
+        if (i === 2) key(row, "⌫", backspace, "ckb-act ckb-wide", true);
+        keys.appendChild(row);
+      });
+      var bottom = el("div", "ckb-row");
+      key(bottom, page === "abc" ? "123" : "abc", function () { page = page === "abc" ? "123" : "abc"; shift = false; draw(); }, "ckb-act ckb-wide");
+      key(bottom, ",", function () { type(", "); });
+      key(bottom, ".", function () { type("."); });
+      // one space at a time; indents come from the tab key and from return
+      key(bottom, "space", function () { if (before().slice(-1) !== " ") type(" "); }, "ckb-space");
+      key(bottom, "←", function () { move(-1); }, "ckb-act", true);
+      key(bottom, "→", function () { move(1); }, "ckb-act", true);
+      key(bottom, "⏎", enter, "ckb-act ckb-wide ckb-enter");
+      keys.appendChild(bottom);
+    }
+    draw();
+    return { el: box, draw: function () { shift = false; page = "abc"; draw(); } };
+  }
+  window.CodeKeys = { keyboard: keyboard, corpusFrom: corpusFrom, attach: keyBar, grow: grow, caretY: caretY, suggest: suggest, buildCorpus: buildCorpus, colorLine: colorLine, paint: paint };
 })();

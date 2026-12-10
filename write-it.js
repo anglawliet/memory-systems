@@ -426,7 +426,7 @@
       slot.wrap.style.setProperty("--wi-off", Math.round(steps[st.at].indent * ch) + "px");
     }
 
-    var runRes = null, clearArm = false;
+    var runRes = null, clearArm = false, phone = null;
     function show(scroll) {
       var at = st.at, final = at >= N;
       stepN.textContent = final ? "Last step: run the tests" : "Step " + (at + 1) + " of " + N;
@@ -468,7 +468,8 @@
         updateGo();
       }
       paint(sofar.ta); paint(ta); if (!later.wrap.hidden) paint(later.ta);
-      if (scroll) {
+      if (phone) phone.update();
+      if (scroll && !(phone && phone.isOpen())) {
         var r = card.getBoundingClientRect();
         if (r.top < 70 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: window.scrollY + r.top - 80, behavior: "smooth" });
       }
@@ -715,6 +716,199 @@
       });
     }
 
+
+    /* ---------- The phone screen ----------
+       On a phone, tapping the step box opens one full screen that stays open from step to step:
+       the step's question on top, the code so far with the step's box in place, and our code
+       keyboard with suggestions at the bottom. A correct step moves on by itself after a short
+       pause, and return on an empty line or Check checks it. After the last step the screen
+       closes and the tests run. The step box is the same text box as in the card, so saving,
+       the check and the hints all work as before. */
+    function phoneScreen() {
+      var CK = window.CodeKeys;
+      var scr = el("div", "wp"), head = el("div", "wp-top"), prog = el("div", "wp-prog");
+      var lab = el("div", "wp-lab"), backB = btn("wp-link", "‹ Back"), stepL = el("span", "wp-stepn");
+      var moreB = btn("wp-link", "Show details"), closeB = btn("wp-close", "Close");
+      lab.appendChild(backB); lab.appendChild(stepL); lab.appendChild(moreB); lab.appendChild(closeB);
+      var askH = el("h4", "wp-ask"), doT = el("p", "wp-do");
+      head.appendChild(prog); head.appendChild(lab); head.appendChild(askH); head.appendChild(doT);
+      head.classList.add("short");
+      var code = el("div", "wp-code"), above = el("div", "wp-lines"), row = el("div", "wp-edrow"), num = el("b"), below = el("div", "wp-lines wp-after");
+      row.appendChild(num);
+      code.appendChild(above); code.appendChild(row); code.appendChild(below);
+      var bar = el("div", "wp-bar"), msg = el("div", "wp-msg"), r1 = el("div", "wp-r1"), sug = el("div", "wp-sug");
+      var hintB = btn("wp-hint", "Hint"), checkB = btn("wp-check", "Check");
+      r1.appendChild(sug); r1.appendChild(hintB); r1.appendChild(checkB);
+      bar.appendChild(msg); bar.appendChild(r1);
+      var kb = CK.keyboard(function () { return ta; }, { enterEmpty: function () { doCheck(); }, moved: refresh });
+      bar.appendChild(kb.el);
+      scr.appendChild(head); scr.appendChild(code); scr.appendChild(bar);
+      scr.hidden = true;
+      scr.setAttribute("role", "dialog");
+      document.body.appendChild(scr);
+      var open = false, holder = el("div"), y = 0, timer = 0, hintN = 0, hintAt = -1, lastAt = -1, fresh = 0;
+      var corpus = CK.corpusFrom([data.given].concat(steps.map(function (s) { return s.answer; })), data.keys || []);
+
+      function lineHtml(l, n, isNew) {
+        return '<div class="wp-ln' + (isNew ? " new" : "") + '"><b>' + n + "</b><span>" + (CK.colorLine(l) || "​") + "</span></div>";
+      }
+      function fit() {
+        ta.rows = 1;
+        ta.style.height = "auto";
+        ta.style.height = (ta.scrollHeight + 2) + "px";
+        ta.style.marginBottom = "0px";
+        paint(ta);
+      }
+      function update() {
+        if (!open) return;
+        if (st.at >= N) { close(); run(); return; }
+        var at = st.at, s = steps[at], b = build(at);
+        var p = "";
+        for (var i = 0; i < N; i++) p += "<i class='" + (i < at ? "d" : i === at ? "c" : "") + "'></i>";
+        prog.innerHTML = p;
+        stepL.textContent = "Step " + (at + 1) + " of " + N;
+        backB.disabled = at === 0;
+        askH.textContent = s.ask;
+        doT.innerHTML = rich(s.do);
+        var lines = b.lines, nNew = at !== lastAt && at > lastAt && lastAt >= 0 ? fresh : 0;
+        above.innerHTML = lines.map(function (l, i) { return lineHtml(l, i + 1, i >= lines.length - nNew); }).join("");
+        num.textContent = String(lines.length + 1);
+        row.style.setProperty("--wp-off", (s.indent / 4 * 2) + "ch");
+        var startB = lines.length + Math.max(1, lineCount(ta.value)) + 1;
+        below.innerHTML = b.afterLines.map(function (l, i) { return lineHtml(l, startB + i, false); }).join("");
+        if (at !== lastAt) { hintN = 0; hintAt = at; msg.className = "wp-msg"; ta.classList.remove("wp-ok", "wp-bad"); }
+        lastAt = at;
+        fit(); refresh();
+        requestAnimationFrame(function () {
+          var r = row.getBoundingClientRect(), c = code.getBoundingClientRect();
+          if (r.bottom > c.bottom - 8 || r.top < c.top) code.scrollTop += r.bottom - c.bottom + 24;
+        });
+      }
+      function say(kind, html) { msg.className = "wp-msg on " + kind; msg.innerHTML = html; }
+      // suggestions: the same smart list as the other phone editors, as many as fit on one row
+      function refresh() {
+        if (!open) return;
+        var s = CK.suggest(ta, corpus);
+        sug.textContent = "";
+        s.list.forEach(function (item, i) {
+          var b = btn("wp-chip" + (i === 0 && s.part ? " top" : ""), item.text);
+          b.addEventListener("touchstart", function (ev) { ev.preventDefault(); pick(); }, { passive: false });
+          b.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
+          b.addEventListener("click", pick);
+          function pick() {
+            var c = ta.selectionStart;
+            ta.setSelectionRange(c - s.part.length, c);
+            insert(ta, item.text + (item.space || /^[A-Za-z_]\w*$/.test(item.text) ? " " : ""));
+          }
+          sug.appendChild(b);
+          if (sug.scrollWidth > sug.clientWidth + 1) sug.removeChild(b);
+        });
+      }
+      function matches() {
+        var mine = parse(ta.value);
+        return mine.length && steps[st.at].forms.some(function (f) { return accepts(mine, f); });
+      }
+      function doCheck() {
+        clearTimeout(timer);
+        if (st.at >= N) return;
+        var was = st.at;
+        fresh = lineCount(ta.value);
+        check();
+        if (st.at > was) {
+          if (st.at < N) say("ok", "Correct. Step " + (was + 1) + " is in your code. Keep going with step " + (st.at + 1) + ".");
+          return;
+        }
+        var ss = st.s[st.at];
+        ta.classList.add("wp-bad");
+        say("no", "<b>Not yet.</b> " + rich(ss.hint || "Type your step first. The question is at the top.") +
+          (ss.tries ? ' <a class="wp-a" data-a="hint">Hint</a> · <a class="wp-a" data-a="show">Show answer</a> · <a class="wp-a" data-a="keep">Keep mine</a>' : ""));
+      }
+      // a hint shows the next word of the first answer line that is still missing
+      function hint() {
+        var s = steps[st.at], mine = parse(ta.value).map(function (l) { return l.n; });
+        var lines = s.answer.split("\n").filter(function (l) { return l.trim() && l.trim().charAt(0) !== "#"; });
+        var miss = lines.filter(function (l) { return mine.indexOf(norm(l)) < 0; })[0] || lines[0];
+        var toks = norm(miss).split(" ");
+        hintN = Math.min(hintN + 1, toks.length);
+        var shown = toks.slice(0, hintN).join(" ").replace(/ ([(),\]:.])/g, "$1").replace(/([(\[.]) /g, "$1");
+        say("tip", "Hint: the line starts with <code>" + esc(shown) + "</code>" + (hintN < toks.length ? ' <a class="wp-a" data-a="hint">One more word</a>' : ""));
+      }
+      msg.addEventListener("click", function (e) {
+        var a = e.target.closest(".wp-a"); if (!a) return;
+        var act = a.dataset.a, s = steps[st.at];
+        if (act === "hint") hint();
+        else if (act === "show") say("tip", "One answer: " + s.answer.split("\n").filter(function (l) { return l.trim() && l.trim().charAt(0) !== "#"; }).map(function (l) { return "<code>" + esc(l.trim()) + "</code>"; }).join(" then ") + ". Type it in yourself, because typing it helps you remember it.");
+        else if (act === "keep") { accept("kept"); next(); }
+      });
+      function tap(b, fn) {
+        b.addEventListener("touchstart", function (ev) { ev.preventDefault(); fn(); }, { passive: false });
+        b.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
+        b.addEventListener("click", fn);
+      }
+      tap(hintB, hint);
+      tap(checkB, doCheck);
+      backB.addEventListener("click", function () { if (st.at > 0) { st.at--; save(); show(false); } });
+      moreB.addEventListener("click", function () { var sh = head.classList.toggle("short"); moreB.textContent = sh ? "Show details" : "Hide details"; });
+      closeB.addEventListener("click", close);
+      ta.addEventListener("input", function () {
+        if (!open) return;
+        fit(); refresh();
+        clearTimeout(timer);
+        if (/ no| tip/.test(msg.className) || / ok/.test(msg.className)) msg.className = "wp-msg";
+        ta.classList.remove("wp-bad");
+        var ok = matches();
+        ta.classList.toggle("wp-ok", !!ok);
+        // a correct step moves on by itself after a short pause
+        if (ok) timer = setTimeout(function () { if (open && matches()) doCheck(); }, 700);
+      });
+      document.addEventListener("selectionchange", function () { if (open && document.activeElement === ta) refresh(); });
+      function openScr() {
+        if (open || st.at >= N) return;
+        open = true; lastAt = -1;
+        y = window.scrollY;
+        ta.parentNode.insertBefore(holder, ta);
+        row.appendChild(ta);
+        if (ta._hl) row.insertBefore(ta._hl, ta);
+        ta._fit = fit;
+        ta._ln = ta.dataset.ln; delete ta.dataset.ln;
+        ta.classList.remove("zf");
+        ta.readOnly = false;
+        ta.setAttribute("inputmode", "none");
+        scr.hidden = false;
+        document.documentElement.classList.add("cf-lock");
+        document.body.style.top = -y + "px";
+        kb.draw();
+        update();
+        ta.focus({ preventScroll: true });
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+        refresh();
+      }
+      function close() {
+        if (!open) return;
+        open = false; clearTimeout(timer);
+        ta.blur();
+        ta._fit = null;
+        if (ta._ln) ta.dataset.ln = ta._ln;
+        ta.classList.add("zf"); ta.classList.remove("wp-ok", "wp-bad");
+        ta.readOnly = true;
+        ta.removeAttribute("inputmode");
+        ta.style.height = "";
+        holder.parentNode.replaceChild(ta, holder);
+        scr.hidden = true;
+        document.documentElement.classList.remove("cf-lock");
+        document.body.style.top = "";
+        window.scrollTo({ top: y, behavior: "instant" });
+        if (window.CodeKeys.grow) window.CodeKeys.grow(ta);
+        show(false);
+        var r = card.getBoundingClientRect();
+        window.scrollTo({ top: window.scrollY + r.top - 80, behavior: "instant" });
+      }
+      // in the card, the step box only opens the phone screen
+      ta.readOnly = true;
+      ta.addEventListener("click", openScr);
+      return { update: update, isOpen: function () { return open; } };
+    }
+    if (TOUCH && window.CodeKeys && window.CodeKeys.keyboard) { ta.classList.add("ck-own"); phone = phoneScreen(); }
     window.addEventListener("resize", place);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
 

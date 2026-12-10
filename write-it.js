@@ -409,7 +409,7 @@
     nav.appendChild(back); nav.appendChild(go);
     // the key hint shows only on screens with a keyboard and mouse (site.css hides it on touch screens)
     var keys = el("p", "wi-keys");
-    keys.innerHTML = "Hold <kbd>Tab</kbd> and press <kbd>Enter</kbd> to check your step.";
+    keys.innerHTML = "Click the box above, or press <kbd>Enter</kbd> in it, to start writing.";
     card.appendChild(top); card.appendChild(ask); card.appendChild(doP); card.appendChild(ed); card.appendChild(fb); card.appendChild(ans); card.appendChild(nav); card.appendChild(keys);
     box.appendChild(q); box.appendChild(card);
 
@@ -545,6 +545,7 @@
       save(); show(true);
     }
     go.addEventListener("click", function () {
+      if (phone && phone.isOpen()) { phone.check(); return; }
       if (st.at >= N) { run(); return; }
       var ss = st.s[st.at];
       ss.text = ta.value;
@@ -717,10 +718,11 @@
     }
 
 
-    /* ---------- The phone screen ----------
-       On a phone, tapping the step box opens one full screen that stays open from step to step:
-       the step's question on top, the code so far with the step's box in place, and our code
-       keyboard with suggestions at the bottom. A correct step moves on by itself after a short
+    /* ---------- The Write it screen (phones and laptops) ----------
+       Tapping or clicking the step box opens one full screen that stays open from step to step:
+       the step's question on top, the code so far with the step's box in place, and suggestions
+       with Hint and Check at the bottom. A phone also gets our code keyboard there; a laptop
+       types on its own keyboard. A correct step moves on by itself after a short
        pause, and return on an empty line or Check checks it. After the last step the screen
        closes and the tests run. The step box is the same text box as in the card, so saving,
        the check and the hints all work as before. */
@@ -743,10 +745,27 @@
       var kb = CK.keyboard(function () { return ta; }, { enterEmpty: function () { doCheck(); }, moved: refresh });
       bar.appendChild(kb.el);
       scr.appendChild(head); scr.appendChild(code); scr.appendChild(bar);
+      if (!TOUCH) {
+        scr.classList.add("desk");
+        var keysP = el("p", "wp-keys");
+        keysP.innerHTML = "Press <kbd>Enter</kbd> on an empty line to check. <kbd>Esc</kbd> closes this screen.";
+        bar.appendChild(keysP);
+        // Enter on an empty line checks, and Esc closes; these run before the box's own keys
+        scr.addEventListener("keydown", function (e) {
+          if (!open) return;
+          if (e.key === "Escape") { e.preventDefault(); close(); return; }
+          if (e.key !== "Enter" || e.target !== ta || e.shiftKey || e.altKey) return;
+          var b = ta.value.slice(0, ta.selectionStart), line = b.slice(b.lastIndexOf("\n") + 1);
+          if (!e.ctrlKey && !e.metaKey && line.trim()) return;
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (!line.trim() && b.charAt(b.length - 1) === "\n") { ta.setSelectionRange(b.length - 1 - line.length, ta.selectionEnd); insert(ta, ""); }
+          doCheck();
+        }, true);
+      }
       scr.hidden = true;
       scr.setAttribute("role", "dialog");
       document.body.appendChild(scr);
-      var open = false, holder = el("div"), y = 0, timer = 0, hintN = 0, hintAt = -1, lastAt = -1, fresh = 0;
+      var open = false, hadZf = false, holder = el("div"), y = 0, timer = 0, hintN = 0, hintAt = -1, lastAt = -1, fresh = 0;
       var corpus = CK.corpusFrom([data.given].concat(steps.map(function (s) { return s.answer; })), data.keys || []);
 
       function lineHtml(l, n, isNew) {
@@ -768,7 +787,7 @@
         prog.innerHTML = p;
         stepL.textContent = "Step " + (at + 1) + " of " + N;
         backB.disabled = at === 0;
-        askH.textContent = s.ask;
+        askH.innerHTML = rich(s.ask);
         doT.innerHTML = rich(s.do);
         var lines = b.lines, nNew = at !== lastAt && at > lastAt && lastAt >= 0 ? fresh : 0;
         above.innerHTML = lines.map(function (l, i) { return lineHtml(l, i + 1, i >= lines.length - nNew); }).join("");
@@ -871,9 +890,10 @@
         if (ta._hl) row.insertBefore(ta._hl, ta);
         ta._fit = fit;
         ta._ln = ta.dataset.ln; delete ta.dataset.ln;
+        hadZf = ta.classList.contains("zf");
         ta.classList.remove("zf");
         ta.readOnly = false;
-        ta.setAttribute("inputmode", "none");
+        if (TOUCH) ta.setAttribute("inputmode", "none");
         scr.hidden = false;
         document.documentElement.classList.add("cf-lock");
         document.body.style.top = -y + "px";
@@ -889,7 +909,8 @@
         ta.blur();
         ta._fit = null;
         if (ta._ln) ta.dataset.ln = ta._ln;
-        ta.classList.add("zf"); ta.classList.remove("wp-ok", "wp-bad");
+        if (hadZf) ta.classList.add("zf");
+        ta.classList.remove("wp-ok", "wp-bad");
         ta.readOnly = true;
         ta.removeAttribute("inputmode");
         ta.style.height = "";
@@ -903,12 +924,13 @@
         var r = card.getBoundingClientRect();
         window.scrollTo({ top: window.scrollY + r.top - 80, behavior: "instant" });
       }
-      // in the card, the step box only opens the phone screen
+      // in the card, the step box only opens the Write it screen
       ta.readOnly = true;
       ta.addEventListener("click", openScr);
-      return { update: update, isOpen: function () { return open; } };
+      ta.addEventListener("keydown", function (e) { if (!open && e.key === "Enter") { e.preventDefault(); openScr(); } });
+      return { update: update, check: doCheck, isOpen: function () { return open; } };
     }
-    if (TOUCH && window.CodeKeys && window.CodeKeys.keyboard) { ta.classList.add("ck-own"); phone = phoneScreen(); }
+    if (window.CodeKeys && window.CodeKeys.keyboard) { ta.classList.add("ck-own"); phone = phoneScreen(); }
     window.addEventListener("resize", place);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
 

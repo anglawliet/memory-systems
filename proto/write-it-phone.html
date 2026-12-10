@@ -17,12 +17,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 body{font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 code,.mono,textarea{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 #app{position:fixed;left:0;right:0;top:0;display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto}
-#top{padding:12px 16px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+#top{padding:8px 14px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
 #prog{display:flex;gap:4px;margin-bottom:8px}#prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 #prog i.d{background:#3a6fd0}#prog i.c{background:var(--acc)}
 #lab{font-size:13px;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
 #lab button{background:none;border:0;color:var(--acc);font:inherit;padding:6px 0 6px 12px}
-#ask{font-weight:700;font-size:18px;line-height:1.25;margin:2px 0 4px}
+#ask{font-weight:700;font-size:17px;line-height:1.25;margin:0 0 2px}
 #do{font-size:15px;color:#cfcdc8;text-align:justify}
 #do code,#msg code{background:#2a2d33;border-radius:5px;padding:1px 5px;font-size:14px}
 #top.short #do{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -38,19 +38,19 @@ code,.mono,textarea{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 #ed{flex:1;border:1.5px solid var(--acc);border-radius:10px;background:#16181c;color:var(--ink);font-size:16px;line-height:24px;
  padding:8px 10px;resize:none;outline:none;min-height:44px;overflow:hidden;white-space:pre-wrap;word-break:break-word;caret-color:var(--acc)}
 #ed.ok{border-color:var(--ok)}#ed.bad{border-color:var(--bad)}
-#bar{background:#202227;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#bar{background:#202227;border-top:1px solid var(--line);padding:6px 3px calc(6px + env(safe-area-inset-bottom))}
 #msg{font-size:14px;padding:2px 6px 6px;display:none;text-align:justify}#msg.on{display:block}
 #msg.ok{color:var(--ok)}#msg.bad{color:#f3a3a3}#msg a{color:var(--acc);text-decoration:underline;cursor:pointer}
 #r1{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
-#sug{flex:1;display:flex;gap:6px;overflow:hidden;flex-wrap:wrap;height:40px}
-.chip{height:40px;padding:0 12px;border-radius:20px;border:0;background:#2e3138;color:#f2c879;font:600 16px ui-monospace,Menlo,monospace;white-space:nowrap}
+#sug{flex:1;display:flex;gap:6px;overflow:hidden;flex-wrap:wrap;height:48px}
+.chip{height:48px;padding:0 14px;border-radius:24px;border:0;background:#2e3138;color:#f2c879;font:600 18px ui-monospace,Menlo,monospace;white-space:nowrap}
 .chip.top{background:#283c5e;color:#cfe0ff}
-#hint{flex:none;height:44px;padding:0 12px;border-radius:12px;border:1px solid #3a3d44;background:none;color:var(--ink);font:600 15px system-ui,sans-serif}
-#check{flex:none;height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 16px system-ui,sans-serif}
-.krow{display:flex;gap:5px;margin-top:7px}
-.k2{flex:1 1 0;min-width:0;height:44px;border:0;border-radius:7px;background:#3b4049;color:var(--ink);font:500 20px system-ui,sans-serif;padding:0;box-shadow:0 1px 0 rgba(0,0,0,.35);touch-action:manipulation}
-#sym .k2{height:40px;font:600 19px ui-monospace,Menlo,monospace}
-.k2.act{background:#2a2e35;font-size:17px}.k2.wide{flex:1.45 1 0;font-size:16px}.k2.space{flex:4 1 0;font-size:15px;color:var(--dim)}
+#hint{flex:none;height:48px;padding:0 12px;border-radius:12px;border:1px solid #3a3d44;background:none;color:var(--ink);font:600 15px system-ui,sans-serif}
+#check{flex:none;height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 16px system-ui,sans-serif}
+.krow{display:flex;gap:4px;margin-top:8px}
+.k2{flex:1 1 0;min-width:0;height:54px;border:0;border-radius:7px;background:#3b4049;color:var(--ink);font:500 23px system-ui,sans-serif;padding:0;box-shadow:0 1px 0 rgba(0,0,0,.35);touch-action:manipulation}
+#sym .k2{height:50px;font:600 22px ui-monospace,Menlo,monospace}
+.k2.act{background:#2a2e35;font-size:20px}.k2.wide{flex:1.45 1 0;font-size:18px}.k2.space{flex:4 1 0;font-size:15px;color:var(--dim)}
 .k2.enter{background:var(--acc);color:#fff}.k2.on{background:#3b4049;color:var(--acc)}
 .k2.down,.chip.down{background:#2c4677;color:#cfe0ff}
 #keys .krow:nth-child(2){padding:0 5%}

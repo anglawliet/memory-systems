@@ -200,7 +200,15 @@ function key(row,label,act,cls,repeat){
   row.appendChild(b);return b;
 }
 const PAIRS={"(":")","[":"]","'":"'"};
-function sym(ch){const s=ed.selectionStart;
+/* an operator key adds the spaces around it: "=" gives " = ", "+" then "=" gives " += ",
+   and a minus right after "=", "(" or "," stays tight for a negative number, like "-1" */
+const OPS="=<>+-*/%!";
+function op(ch){const b=before();
+  if(ch==="="&&/[=<>+\-*\/%!] $/.test(b)){ed.setRangeText("",b.length-1,b.length,"end");put(ch+" ");return}
+  const last=b.replace(/ +$/,"").slice(-1);
+  if(ch==="-"&&(!last||/[=(\[,:<>+\-*\/]/.test(last)||/\n\s*$/.test(b))){put((b&&!/[ (\[]$/.test(b)?" ":"")+"-");return}
+  put((b&&!/[ (\[\n]$/.test(b)?" ":"")+ch+" ")}
+function sym(ch){if(OPS.includes(ch)){op(ch);return}const s=ed.selectionStart;
   if(")]'".includes(ch)&&s===ed.selectionEnd&&ed.value[s]===ch){ed.setSelectionRange(s+1,s+1);sugs();return}
   if(PAIRS[ch]){put(ch+PAIRS[ch],1);return}put(ch)}
 function back(){let v=ed.value,s=ed.selectionStart,e=ed.selectionEnd;
@@ -216,17 +224,17 @@ let shift=false,page="abc";
 function draw(){
   const sr=$("#sym");sr.textContent="";
   key(sr,"⇥",()=>put("    "),"act");key(sr,"⇤",untab,"act");
-  [":","(",")","[","]","'","=","<","-","*"].forEach(c=>key(sr,c,()=>sym(c)));
+  [":","(",")","[","]","'","=","<","+","-"].forEach(c=>key(sr,c,()=>sym(c)));
   const K=$("#keys");K.textContent="";
   (page==="abc"?["qwertyuiop","asdfghjkl","zxcvbnm"]:["1234567890","<>+-*/%!_#",'";&|?@~']).forEach((r,i)=>{
     const row=document.createElement("div");row.className="krow";
     if(i===2&&page==="abc")key(row,"⇧",()=>{shift=!shift;draw()},"act wide"+(shift?" on":""));
-    [...r].forEach(ch=>key(row,page==="abc"&&shift?ch.toUpperCase():ch,()=>{put(page==="abc"&&shift?ch.toUpperCase():ch);if(shift){shift=false;draw()}}));
+    [...r].forEach(ch=>key(row,page==="abc"&&shift?ch.toUpperCase():ch,()=>{if(page!=="abc"&&OPS.includes(ch)){op(ch);return}put(page==="abc"&&shift?ch.toUpperCase():ch);if(shift){shift=false;draw()}}));
     if(i===2)key(row,"⌫",back,"act wide",true);
     K.appendChild(row)});
   const bt=document.createElement("div");bt.className="krow";
   key(bt,page==="abc"?"123":"abc",()=>{page=page==="abc"?"123":"abc";shift=false;draw()},"act wide");
-  key(bt,",",()=>put(", "));key(bt,".",()=>put("."));key(bt,"space",()=>put(" "),"space");
+  key(bt,",",()=>put(", "));key(bt,".",()=>put("."));key(bt,"space",()=>{if(!before().endsWith(" "))put(" ")},"space");
   key(bt,"←",()=>moveC(-1),"act",true);key(bt,"→",()=>moveC(1),"act",true);key(bt,"⏎",enter,"act wide enter");
   K.appendChild(bt);
 }

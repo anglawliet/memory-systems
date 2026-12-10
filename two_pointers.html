@@ -395,7 +395,7 @@ else:
 <p>The Two Sum II walk needs a sorted list. The method <code>nums.sort()</code> puts <code>nums</code> in order from smallest to biggest.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p15_s_sort.webp" alt="Sort first. The top row shows the list as given, 0, -10, 30, -40, 10, -10 and 20. A sort pill leads down to the sorted row -40, -10, -10, 0, 10, 20 and 30 at positions 0 to 6. The two -10s at positions 1 and 2 are mint, with a bracket that says side by side. The robot points at the two -10s." width="1400" height="933" loading="lazy">
 <p>After sorting, the list is <code>[-40, -10, -10, 0, 10, 20, 30]</code>. The -40 is at position 0, the -10s at positions 1 and 2, and the 30 at position 6. All later positions are sorted-list positions.</p>
-<p>Sorting makes every step right reach a bigger or equal number and every step left reach a smaller or equal number. The pointers need that. Equal numbers also sit together, so compare a number with the one before it to spot repeats.</p>
+<p>Sorting makes every step right reach a bigger or equal number and every step left reach a smaller or equal number. The pointers need sorted numbers. Sorting also puts equal numbers next to each other. A repeat equals the number just before it. In <code>[-40, -10, -10, 0, 10, 20, 30]</code>, the -10 at position 2 is a repeat, because position 1 also holds -10. The -10 at position 1 is not a repeat, because the number before it is -40.</p>
 <p>Sorting 3,000 numbers takes about a thousandth of a second, so the sort costs almost nothing.</p>
 </section>
 
@@ -406,6 +406,7 @@ else:
 <img class="lsn-pic" src="two_pointers/images/panels/p15_s_pin.webp" alt="Pin one, then Two Sum II. The sorted row -40, -10, -10, 0, 10, 20 and 30 sits at positions 0 to 6. The light-blue pin i hangs under the -40, the lavender flag left hangs under the -10 at position 1, and the light-yellow flag right hangs under the 30. A target card says target = 40. The robot waves." width="1400" height="933" loading="lazy">
 <p>Call the held number the pin and its position <code>i</code>. The first pin is -40 at position 0. Flip its sign to get the pair target, 40.</p>
 <p>A pointer holds a list position. Search only after the pin. The <code>left</code> pointer starts at position 1, on -10, and the <code>right</code> pointer starts at position 6, on 30. After that search, move the pin one step right and start a new pair search.</p>
+<p>Why not search the numbers before the pin too? Every number before the pin already had its turn as the pin. That turn searched every number after it, including the current pin. Any triple with an earlier number is already found. Suppose the pin is 10 at position 4. The target is -10. If <code>left</code> started at position 0, -40 plus 30 would equal -10. The search would save <code>[-40, 10, 30]</code> a second time. The pin -40 already found that triple at the start.</p>
 <p>The pictures show a light-blue push-pin labeled i, flags labeled <code>left</code> and <code>right</code>, a white card with the pair sum, and a light-blue card with the target.</p>
 </section>
 
@@ -445,7 +446,7 @@ else:
 <section class="lsn-part lsn-hard">
 <span class="lsn-tag">Part 9 of 12</span>
 <h4>What if <code>left</code> lands on a repeat?</h4>
-<p>The <code>left</code> pointer never lands on a repeat right after record in our story. Use a second list, <code>nums = [-30, 10, 10, 20, 20]</code>, which is already sorted.</p>
+<p>In our seven-number list, record never moves <code>left</code> onto a repeat. A second list lets us see the problem. Take <code>nums = [-30, 10, 10, 20, 20]</code>, which is already sorted. The 10 at position 2 is a repeat. The 20 at position 4 is a repeat.</p>
 <p>The pin is -30, so the target is 30. The pointer <code>left</code> starts at the 10 at position 1, and the pointer <code>right</code> starts at the 20 at position 4. Record saves <code>[-30, 10, 20]</code>. The pointer <code>left</code> steps in to the other 10 at position 2, and the pointer <code>right</code> steps in to the other 20 at position 3.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p15_s_skipleft.webp" alt="Same left number, so skip. Two rows show the list -30, 10, 10, 20, 20 at positions 0 to 4, with the pin i under the -30 and the used 10 and 20 at the ends grey. In the top row, the flag left hangs under the pink 10 at position 2 and the flag right under the 20 at position 3. A grey skip pill leads to the bottom row, where both flags hang under the 20 at position 3. A mint trophy card says [-30, 10, 20]. The robot gives a thumbs-up." width="1400" height="933" loading="lazy">
 <p>10 plus 20 is 30 again, so the answer would hold <code>[-30, 10, 20]</code> twice. After record, <code>left</code> skips numbers equal to the one before it. The 10 at position 2 matches position 1, so <code>left</code> moves to position 3. Now <code>left</code> and <code>right</code> meet, leaving one triple.</p>
@@ -460,7 +461,7 @@ else:
 <p>Three facts hold after every move. Together they make the answer right.</p>
 <ul>
 <li>Every triple is found while the pin holds its smallest number, because the pointers search only after it. The triple -40, 10 and 30 was found with pin -40.</li>
-<li>For one pin, raise and lower never discard a target pair. Raise discards a left number only when even its biggest sum is too small. Lower discards a right number only when even its smallest sum is too big.</li>
+<li>For one pin, raise and lower never throw away a pair that hits the target. The raise step drops the left number only when that number plus the biggest number still in range is too small. The lower step drops the right number only when that number plus the smallest number still in range is too big.</li>
 <li>Skip passes only a number equal to the one before it. Every passed triple is a copy already in the answer.</li>
 </ul>
 <p>For each pin, the pointers walk through the later numbers at most once. With 3,000 numbers, that is about 4.5 million steps, not 4.5 billion groups. The time grows with the square of the list length. Besides the sort and answer list, only the pin, two pointers, target and sum remain, so extra memory stays the same.</p>

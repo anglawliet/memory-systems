@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=resizes-content">
+<title>Write it on a phone</title>
+<meta name="claude:search" content="A phone-first prototype of a step-by-step code writing exercise. The learner rebuilds a Python solution one step at a time in one screen, with word suggestions and a Check key above the phone keyboard. Dark code-editor look, like a coding practice app.">
+<style>
+/* VOICE: calm, focused practice tool, like a coding app on a phone.
+   IDEA: one screen that never closes; the keyboard stays up from step 1 to step 9.
+   PICTURE: the growing function itself, with the step you are writing glowing in place.
+   COLOUR and TYPE: editor dark, blue accent, green for correct; system UI + monospace.
+   LAYOUT: question on top, code in the middle, suggestion and symbol rows above the keyboard. */
+:root{--bg:#141518;--panel:#1d1f23;--line:#2b2e34;--ink:#ecebe7;--dim:#9a9ca3;--acc:#4c8dff;--ok:#4fc483;--bad:#f07070;
+ --kw:#c792ea;--nm:#9cdcfe;--num:#b5cea8;--cm:#6a9955;--fn:#dcdcaa;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+code,.mono,textarea{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+#app{position:fixed;left:0;right:0;top:0;display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto}
+#top{padding:12px 16px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+#prog{display:flex;gap:4px;margin-bottom:8px}#prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+#prog i.d{background:#3a6fd0}#prog i.c{background:var(--acc)}
+#lab{font-size:13px;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
+#lab button{background:none;border:0;color:var(--acc);font:inherit;padding:6px 0 6px 12px}
+#ask{font-weight:700;font-size:18px;line-height:1.25;margin:2px 0 4px}
+#do{font-size:15px;color:#cfcdc8;text-align:justify}
+#do code,#msg code{background:#2a2d33;border-radius:5px;padding:1px 5px;font-size:14px}
+#top.short #do{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#code{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 0 14px;background:var(--panel);font-size:14px}
+.ln{display:flex;min-height:24px}.ln b{width:34px;flex:none;text-align:right;padding-right:10px;color:#5d6068;font-weight:400;font-size:13px;padding-top:2px}
+.ln>span{white-space:pre-wrap;word-break:break-word;flex:1;padding-right:12px}
+.ln.new>span{animation:glow 1.2s ease-out}
+@keyframes glow{from{background:rgba(79,196,131,.28)}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.ln.new>span{animation:none}}
+.k{color:var(--kw)}.n{color:var(--num)}.c{color:var(--cm);font-style:italic}.f{color:var(--fn)}.v{color:var(--nm)}
+#edrow{display:flex;margin:4px 8px 0 0}
+#edrow b{width:34px;flex:none;text-align:right;padding:9px 10px 0 0;color:var(--acc);font-weight:400;font-size:13px;line-height:24px}
+#ed{flex:1;border:1.5px solid var(--acc);border-radius:10px;background:#16181c;color:var(--ink);font-size:16px;line-height:24px;
+ padding:8px 10px;resize:none;outline:none;min-height:44px;overflow:hidden;white-space:pre-wrap;word-break:break-word;caret-color:var(--acc)}
+#ed.ok{border-color:var(--ok)}#ed.bad{border-color:var(--bad)}
+#bar{background:#202227;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#msg{font-size:14px;padding:2px 6px 6px;display:none;text-align:justify}#msg.on{display:block}
+#msg.ok{color:var(--ok)}#msg.bad{color:#f3a3a3}#msg a{color:var(--acc);text-decoration:underline;cursor:pointer}
+#r1{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
+#sug{flex:1;display:flex;gap:6px;overflow:hidden;flex-wrap:wrap;height:40px}
+.chip{height:40px;padding:0 12px;border-radius:20px;border:0;background:#2e3138;color:#f2c879;font:600 16px ui-monospace,Menlo,monospace;white-space:nowrap}
+.chip.top{background:#283c5e;color:#cfe0ff}
+#hint{flex:none;height:44px;padding:0 12px;border-radius:12px;border:1px solid #3a3d44;background:none;color:var(--ink);font:600 15px system-ui,sans-serif}
+#check{flex:none;height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 16px system-ui,sans-serif}
+.krow{display:flex;gap:5px;margin-top:7px}
+.k2{flex:1 1 0;min-width:0;height:44px;border:0;border-radius:7px;background:#3b4049;color:var(--ink);font:500 20px system-ui,sans-serif;padding:0;box-shadow:0 1px 0 rgba(0,0,0,.35);touch-action:manipulation}
+#sym .k2{height:40px;font:600 19px ui-monospace,Menlo,monospace}
+.k2.act{background:#2a2e35;font-size:17px}.k2.wide{flex:1.45 1 0;font-size:16px}.k2.space{flex:4 1 0;font-size:15px;color:var(--dim)}
+.k2.enter{background:var(--acc);color:#fff}.k2.on{background:#3b4049;color:var(--acc)}
+.k2.down,.chip.down{background:#2c4677;color:#cfe0ff}
+#keys .krow:nth-child(2){padding:0 5%}
+#bar{user-select:none;-webkit-user-select:none}
+#start,#done{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:24px;gap:14px;max-width:760px;margin:0 auto;overflow-y:auto}
+#start h1,#done h1{font-size:30px;line-height:1.1;margin:0}
+#start p,#done p{margin:0;color:#cfcdc8;text-align:justify}
+.ex{white-space:pre-wrap;background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--cm)}
+.big{height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 18px system-ui,sans-serif}
+.how{font-size:14px;color:var(--dim)}.how li{margin:4px 0}
+#done pre{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-wrap;margin:0}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="app">
+ <div id="top" class="short"><div id="prog"></div>
+  <div id="lab"><span id="stepn"></span><button id="more" type="button">Show details</button></div>
+  <div id="ask"></div><div id="do"></div></div>
+ <div id="code"></div>
+ <div id="bar"><div id="msg"></div>
+  <div id="r1"><div id="sug"></div><button id="hint" type="button">Hint</button><button id="check" type="button">Check</button></div>
+  <div id="sym" class="krow"></div><div id="keys"></div></div>
+</div>
+<div id="start">
+ <h1>Container With Most Water</h1>
+ <p id="q"></p>
+ <div class="ex mono" id="ex"></div>
+ <p id="exn"></p>
+ <button class="big" id="go" type="button">Start writing</button>
+ <ul class="how">
+  <li>Our own code keyboard stays open from the first step to the last. It has the symbols and word suggestions built in.</li>
+  <li>When your step is right, it moves on by itself. You can also tap Check.</li>
+  <li>Press return on an empty line to check, like pressing return twice.</li>
+  <li>Tap a suggestion to finish a word. Tap Hint to see one word of the answer.</li>
+ </ul>
+</div>
+<div id="done" hidden><h1>Your function is complete.</h1><p>You wrote every step without leaving the screen.</p><pre id="final" class="mono"></pre>
+ <button class="big" id="again" type="button">Start over</button></div>
+<script>
+{
+const D={"question": "Each number in `height` is one wall's height. Two walls hold water between them. The water is as wide as the distance between their positions and as tall as the shorter wall. Return the most water any pair can hold.", "example": ["# height = [20, 40, 80, 30, 60, 70]", "# expected result = 210"], "example_note": "The 80 at position 2 and the 70 at position 5 are 3 positions apart. The shorter wall is 70, so they hold 3 times 70, or 210.", "given": "def maxArea(height):\n", "keys": [["left"], ["right"], ["best"], ["width"], ["water_level"], ["area"], ["height[left]"], ["height[right]"], ["len(height)"], ["min("], ["max("], ["-= 1", " -= 1"], ["+= 1", " += 1"], ["return"]], "slow_tip": "Check that every pass moves one pointer. Left in moves left one step right. Right in moves right one step left.", "steps": [{"ask": "Where do the two pointers start?", "do": "Create `left` at position 0. Create `right` at the last position, one less than the length of `height`.", "indent": 4, "names": ["left", "right"], "answer": "left = 0\nright = len(height) - 1", "what": ["sets `left` to 0", "sets `right` to the last position"], "forms": [[[0, "left = 0"], [0, "right = len(height) - 1", "right = len(height)-1"]], [[0, "right = len(height) - 1", "right = len(height)-1"], [0, "left = 0"]], [[0, "left, right = 0, len(height) - 1", "left, right = 0, len(height)-1"]]]}, {"ask": "Why do we need `best`?", "do": "Create `best` to hold the most water seen so far. Start it at 0, because no container holds less than 0.", "indent": 4, "names": ["best"], "answer": "best = 0", "what": ["sets `best` to 0"], "forms": [[[0, "best = 0"]]]}, {"ask": "How long do we keep going?", "do": "Write a loop that runs while `left` is left of `right`, so the pointers mark two walls. Leave its body for the next steps.", "indent": 4, "names": [], "answer": "while left < right:", "what": ["runs while `left` is smaller than `right`"], "forms": [[[0, "while left < right:", "while right > left:", "while (left < right):"]]]}, {"ask": "How wide is the container?", "do": "Start the move measure. Set `width` to the distance between the two pointers. For example, the 20 at position 0 and the 70 at position 5 are 5 apart.", "indent": 8, "names": ["width"], "answer": "# measure: width times the shorter wall\nwidth = right - left", "what": ["sets `width` to `right` minus `left`"], "forms": [[[0, "width = right - left", "width = (right - left)"]]]}, {"ask": "How much water does the container hold?", "do": "Set `water_level` to the shorter pointed wall. Set `area` to width times `water_level`. For example, walls 20 and 70 are 5 apart, so the area is 5 times 20, or 100.", "indent": 8, "names": ["water_level", "area"], "answer": "water_level = min(height[left], height[right])\narea = width * water_level", "what": ["sets `water_level` to the shorter wall", "multiplies `width` by `water_level`"], "forms": [[[0, "water_level = min(height[left], height[right])", "water_level = min(height[right], height[left])"], [0, "area = width * water_level", "area = water_level * width"]]]}, {"ask": "Why keep the best and not the last?", "do": "Keep the bigger of `best` and `area` in `best`. After 210 comes 120, so `best` stays 210.", "indent": 8, "names": [], "answer": "best = max(best, area)", "what": ["keeps the bigger of `best` and `area`"], "forms": [[[0, "best = max(best, area)", "best = max(area, best)"]], [[0, "if area > best:", "if best < area:"], [1, "best = area"]]]}, {"ask": "What if the left wall is shorter?", "do": "Write left in. If the wall at `left` is shorter than the wall at `right`, move `left` one step right. For example, 20 is shorter than 70, so `left` moves from 20 to 40.", "indent": 8, "names": [], "answer": "if height[left] < height[right]:\n    # left in: the left wall is shorter\n    left += 1", "what": ["checks whether the wall at `left` is shorter", "moves `left` one step to the right"], "forms": [[[0, "if height[left] < height[right]:", "if height[right] > height[left]:"], [1, "left += 1", "left = left + 1"]]]}, {"ask": "What if the right wall is shorter?", "do": "Write right in. Otherwise, move `right` one step left. For example, 70 is shorter than 80, so `right` moves from 70 to 60. Equal walls use this move too.", "indent": 8, "names": [], "answer": "else:\n    # right in: the right wall is shorter\n    right -= 1", "what": ["handles a right wall that is shorter or equal", "moves `right` one step to the left"], "forms": [[[0, "else:", "elif height[left] >= height[right]:", "elif height[right] <= height[left]:"], [1, "right -= 1", "right = right - 1"]]]}, {"ask": "What do we return?", "do": "After the loop, return the most water seen, which is `best`.", "indent": 4, "names": [], "answer": "return best", "what": ["returns `best` after the loop"], "forms": [[[0, "return best"]]]}]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const rich=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>");
+const KW=new Set("def while if else elif for in return and or not True False None".split(" "));
+const steps=D.steps, N=steps.length;
+let at=0, codeLines=[], hintN=0, timer=null;
+try{const s=JSON.parse(localStorage.getItem("wproto")||"null");if(s&&s.at<=N){at=s.at;codeLines=s.lines}}catch(e){}
+function save(){try{localStorage.setItem("wproto",JSON.stringify({at,lines:codeLines}))}catch(e){}}
+
+function color(t){
+  const m=t.match(/^(\s*)(.*)$/);let pre=m[1],s=m[2];
+  if(s.startsWith("#"))return pre+'<span class="c">'+esc(s)+"</span>";
+  return pre+s.replace(/([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d]+)/g,(w,id,n,o)=>o?esc(o):n?'<span class="n">'+n+"</span>":KW.has(id)?'<span class="k">'+id+"</span>":/^(len|min|max)$/.test(id)?'<span class="f">'+id+"</span>":'<span class="v">'+id+"</span>");
+}
+const ed=document.createElement("textarea");ed.id="ed";
+for(const a of ["autocapitalize","autocorrect","autocomplete"])ed.setAttribute(a,"off");
+ed.spellcheck=false;ed.setAttribute("inputmode","none");ed.rows=1;ed.setAttribute("enterkeyhint","enter");
+
+function render(fresh){
+  const all=[D.given.replace(/\n$/,"")].concat(codeLines);
+  let h=all.map((l,i)=>'<div class="ln'+(fresh&&i>=all.length-fresh?" new":"")+'"><b>'+(i+1)+"</b><span>"+color(l)+"</span></div>").join("");
+  const c=$("#code");c.innerHTML=h;
+  if(at<N){
+    const row=document.createElement("div");row.id="edrow";
+    row.innerHTML="<b>"+(all.length+1)+"</b>";row.style.paddingLeft=(steps[at].indent/4*2)+"ch";
+    row.appendChild(ed);c.appendChild(row);grow();
+  }
+  $("#prog").innerHTML=steps.map((s,i)=>"<i class='"+(i<at?"d":i===at?"c":"")+"'></i>").join("");
+  if(at<N){const s=steps[at];$("#stepn").textContent="Step "+(at+1)+" of "+N;$("#ask").innerHTML=rich(s.ask);$("#do").innerHTML=rich(s.do)}
+  requestAnimationFrame(()=>{c.scrollTop=c.scrollHeight});
+}
+function grow(){ed.style.height="auto";ed.style.height=ed.scrollHeight+3+"px"}
+
+/* checking: each form is a list of lines [level, accepted spellings...] */
+const tight=s=>s.replace(/\s+/g,"");
+function mine(){
+  const ls=ed.value.split("\n").filter(l=>l.trim()&&!l.trim().startsWith("#"));
+  if(!ls.length)return[];
+  const base=Math.min(...ls.map(l=>l.match(/^ */)[0].length));
+  return ls.map(l=>({lv:Math.round((l.match(/^ */)[0].length-base)/4),t:tight(l)}));
+}
+function matches(){const m=mine();return m.length&&steps[at].forms.some(f=>f.length===m.length&&f.every((L,j)=>L[0]===m[j].lv&&L.slice(1).some(a=>tight(a)===m[j].t)))}
+function say(kind,html){const m=$("#msg");m.className="on "+kind;m.innerHTML=html}
+function quiet(){$("#msg").className="";ed.className=""}
+function accept(){
+  clearTimeout(timer);const s=steps[at];
+  const add=s.answer.split("\n").map(l=>" ".repeat(s.indent)+l);
+  codeLines=codeLines.concat(add);at++;hintN=0;ed.value="";save();
+  if(at>=N){finish();return}
+  render(add.length);say("ok","Correct. Step "+at+" is in your code. Keep typing step "+(at+1)+".");
+  ed.focus({preventScroll:true});sugs();
+}
+function check(){
+  if(matches()){accept();return}
+  const s=steps[at],m=mine(),f=s.forms[0];
+  ed.className="bad";
+  if(!m.length){say("bad","Type your step first. The question is at the top.");return}
+  const j=f.findIndex(L=>!m.some(x=>L.slice(1).some(a=>tight(a)===x.t)));
+  const what=s.what&&s.what[j>=0?j:0];
+  say("bad",(what?"Not yet. Your step needs a line that "+rich(what)+". ":"Not yet. ")+'<a id="hl">Hint</a> or <a id="sa">show the answer</a>.');
+  $("#hl").onclick=hint;$("#sa").onclick=()=>{say("bad","Answer: "+s.answer.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>"<code>"+esc(l.trim())+"</code>").join(" then ")+". Type it in to continue.");ed.focus()};
+}
+/* hint: show one more word of the first line that is still wrong */
+function hint(){
+  const s=steps[at],f=s.forms[0],m=mine();
+  const j=Math.max(0,f.findIndex(L=>!m.some(x=>L.slice(1).some(a=>tight(a)===x.t))));
+  const toks=f[j][1].match(/[A-Za-z_]\w*|\d+|==|<=|>=|-=|\+=|\S/g);hintN=Math.min(hintN+1,toks.length);
+  say("ok",'Hint: the line starts with <code>'+esc(toks.slice(0,hintN).join(" ").replace(/ ([(),\]:])/g,"$1").replace(/([(\[]) /g,"$1"))+"</code>"+(hintN<toks.length?'. <a id="hl">One more word</a>':""));
+  const h=$("#hl");if(h)h.onclick=hint;ed.focus();
+}
+
+/* suggestions: finish the word being typed, or offer what usually comes next */
+const corpus=[D.given].concat(steps.map(s=>s.answer)).join("\n").split("\n").filter(l=>l.trim()&&!l.trim().startsWith("#"));
+const tokRe=/[A-Za-z_]\w*\(?|\d+|==|<=|>=|-=|\+=|[^\sA-Za-z_\d]/g;
+const keys=D.keys.map(k=>k[0]);
+const next={};corpus.forEach(l=>{const t=l.trim().match(tokRe)||[];t.forEach((w,i)=>{const p=i?t[i-1]:"^";(next[p]=next[p]||[]).push(w)})});
+const words=[...new Set(corpus.join(" ").match(/[A-Za-z_]\w*/g).concat(keys))];
+function before(){return ed.value.slice(0,ed.selectionStart)}
+function sugs(){
+  const b=before(),line=b.split("\n").pop(),p=(line.match(/[A-Za-z_][\w\[\]]*$/)||[""])[0];
+  let list=[];
+  if(p){list=keys.concat(words).filter(w=>w.startsWith(p)&&w!==p)}
+  else{const t=line.trim().match(tokRe)||[];const prev=t.length?t[t.length-1]:"^";
+    list=(next[prev]||[]).filter(w=>/^[A-Za-z_]/.test(w));if(!t.length)list=list.concat(["while","if","else:","return"])}
+  const seen=new Set(),out=[];for(const w of list){if(!seen.has(w)){seen.add(w);out.push(w)}if(out.length>=6)break}
+  $("#sug").innerHTML=out.map((w,i)=>'<button type="button" class="chip'+(i===0&&p?" top":"")+'" data-w="'+esc(w)+'">'+esc(w)+"</button>").join("");
+}
+function put(text,back){
+  if(document.activeElement!==ed)ed.focus({preventScroll:true});
+  const s=ed.selectionStart,e=ed.selectionEnd;ed.setRangeText(text,s,e,"end");
+  if(back)ed.selectionStart=ed.selectionEnd=ed.selectionStart-back;changed();
+}
+function changed(){grow();quiet();sugs();clearTimeout(timer);if(matches()){ed.className="ok";timer=setTimeout(()=>{if(matches())accept()},700)}}
+$("#sug").addEventListener("pointerdown",e=>e.preventDefault());$("#sug").addEventListener("touchstart",e=>{if(e.target.closest(".chip")){e.preventDefault();e.target.closest(".chip").click()}},{passive:false});
+$("#sug").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;
+  const w=b.dataset.w,line=before().split("\n").pop(),p=(line.match(/[A-Za-z_][\w\[\]]*$/)||[""])[0];
+  const s=ed.selectionStart;ed.setRangeText("",s-p.length,s,"end");
+  put(w+(/[(\[:]$/.test(w)?"":" "));ed.focus()});
+/* our code keyboard: a key acts when the finger lifts, and never takes focus from the code box */
+function key(row,label,act,cls,repeat){
+  const b=document.createElement("button");b.type="button";b.className="k2"+(cls?" "+cls:"");b.textContent=label;
+  let tm=0,ag=0;const stop=()=>{clearTimeout(tm);clearInterval(ag);b.classList.remove("down")};
+  b.addEventListener("touchstart",e=>{e.preventDefault();b.classList.add("down");if(repeat){act();tm=setTimeout(()=>{ag=setInterval(act,60)},420)}},{passive:false});
+  b.addEventListener("touchend",e=>{e.preventDefault();const was=b.classList.contains("down");stop();if(!repeat&&was)act()});
+  b.addEventListener("touchcancel",stop);
+  b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",act);
+  row.appendChild(b);return b;
+}
+const PAIRS={"(":")","[":"]","'":"'"};
+function sym(ch){const s=ed.selectionStart;
+  if(")]'".includes(ch)&&s===ed.selectionEnd&&ed.value[s]===ch){ed.setSelectionRange(s+1,s+1);sugs();return}
+  if(PAIRS[ch]){put(ch+PAIRS[ch],1);return}put(ch)}
+function back(){let v=ed.value,s=ed.selectionStart,e=ed.selectionEnd;
+  if(s===e){if(!s)return;const ls=v.lastIndexOf("\n",s-1)+1,head=v.slice(ls,s);
+    if(PAIRS[v[s-1]]&&v[s]===PAIRS[v[s-1]]){s--;e++}else if(head&&!head.trim()&&head.length%4===0)s-=4;else s--}
+  ed.setRangeText("",s,e,"end");changed()}
+function enter(){const b=before(),line=b.split("\n").pop();
+  if(!line.trim()){if(b.endsWith("\n"))ed.setRangeText("",b.length-1,b.length,"end");check();return}
+  let ind=line.match(/^ */)[0];if(/:\s*$/.test(line))ind+="    ";put("\n"+ind)}
+function moveC(d){const p=Math.max(0,Math.min(ed.value.length,ed.selectionStart+d));ed.setSelectionRange(p,p);sugs()}
+function untab(){const v=ed.value,s=ed.selectionStart,ls=v.lastIndexOf("\n",s-1)+1,n=Math.min(4,v.slice(ls).match(/^ */)[0].length);if(n){ed.setRangeText("",ls,ls+n,"end");changed()}}
+let shift=false,page="abc";
+function draw(){
+  const sr=$("#sym");sr.textContent="";
+  key(sr,"⇥",()=>put("    "),"act");key(sr,"⇤",untab,"act");
+  [":","(",")","[","]","'","=","<","-","*"].forEach(c=>key(sr,c,()=>sym(c)));
+  const K=$("#keys");K.textContent="";
+  (page==="abc"?["qwertyuiop","asdfghjkl","zxcvbnm"]:["1234567890","<>+-*/%!_#",'";&|?@~']).forEach((r,i)=>{
+    const row=document.createElement("div");row.className="krow";
+    if(i===2&&page==="abc")key(row,"⇧",()=>{shift=!shift;draw()},"act wide"+(shift?" on":""));
+    [...r].forEach(ch=>key(row,page==="abc"&&shift?ch.toUpperCase():ch,()=>{put(page==="abc"&&shift?ch.toUpperCase():ch);if(shift){shift=false;draw()}}));
+    if(i===2)key(row,"⌫",back,"act wide",true);
+    K.appendChild(row)});
+  const bt=document.createElement("div");bt.className="krow";
+  key(bt,page==="abc"?"123":"abc",()=>{page=page==="abc"?"123":"abc";shift=false;draw()},"act wide");
+  key(bt,",",()=>put(", "));key(bt,".",()=>put("."));key(bt,"space",()=>put(" "),"space");
+  key(bt,"←",()=>moveC(-1),"act",true);key(bt,"→",()=>moveC(1),"act",true);key(bt,"⏎",enter,"act wide enter");
+  K.appendChild(bt);
+}
+draw();
+$("#check").addEventListener("pointerdown",e=>e.preventDefault());
+$("#check").addEventListener("click",()=>{check();ed.focus()});
+ed.addEventListener("input",changed);
+ed.addEventListener("keyup",e=>{if(/Arrow|Home|End/.test(e.key))sugs()});
+ed.addEventListener("click",sugs);
+ed.addEventListener("keydown",e=>{
+  if(e.key==="Tab"){e.preventDefault();put("    ");return}
+  if(e.key==="Enter"){e.preventDefault();if(e.metaKey||e.ctrlKey){check();return}enter()}
+});
+$("#more").onclick=()=>{const t=$("#top");t.classList.toggle("short");$("#more").textContent=t.classList.contains("short")?"Show details":"Hide details"};
+/* keep the whole screen above the phone keyboard */
+function fit(){const v=window.visualViewport;const a=$("#app");if(!v){a.style.height="100%";return}
+  a.style.height=v.height+"px";a.style.top=v.offsetTop+"px";}
+if(window.visualViewport){visualViewport.addEventListener("resize",fit);visualViewport.addEventListener("scroll",fit)}
+fit();
+function finish(){$("#done").hidden=false;$("#final").innerHTML=[D.given.replace(/\n$/,"")].concat(codeLines).map(color).join("\n");ed.blur()}
+$("#q").innerHTML=rich(D.question);$("#ex").textContent=D.example.join("\n");$("#exn").innerHTML=rich(D.example_note);
+$("#go").onclick=()=>{$("#start").hidden=true;render(0);ed.focus();sugs()};
+$("#again").onclick=()=>{at=0;codeLines=[];save();$("#done").hidden=true;$("#start").hidden=true;quiet();render(0);ed.focus();sugs()};
+if(at>=N){$("#start").hidden=true;finish()}
+}
+</script></body></html>

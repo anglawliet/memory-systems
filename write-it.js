@@ -467,6 +467,9 @@
         else if (ss.tries && ss.hint) say("no", ss.hint);
         updateGo();
       }
+      // A box grows when its text is set, but its rows are set after that, so size every box again now.
+      // Without this, the box keeps the height of the step before it and leaves an empty gap.
+      if (window.CodeKeys && window.CodeKeys.grow) [sofar.ta, ta, later.ta, ansEd.ta].forEach(window.CodeKeys.grow);
       paint(sofar.ta); paint(ta); if (!later.wrap.hidden) paint(later.ta);
       if (phone) phone.update();
       if (scroll && !(phone && phone.isOpen())) {

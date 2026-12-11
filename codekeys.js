@@ -243,6 +243,8 @@
      Hint, Show answer and the tests all keep working as before. */
   var LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
   var NUMBERS = ["1234567890", "<>+-*/%!_#", "\";&|?@~"];
+  // Write it's keyboard already has + and - on its top row, so its 123 page has room for { and }.
+  var NUMBERS_WI = ["1234567890", "{}<>*/%!_#", "\";&|?@~"];
   function fullScreen(tas, lv, WORDS_KEYS) {
     var vv = window.visualViewport, corpus = null;
     var box = el("div", "code-full lsn"), top = el("div", "cf-top"), title = el("p", "cf-title");
@@ -659,7 +661,7 @@
     function sym(ch) {
       if (OPS.indexOf(ch) >= 0) return op(ch);
       var t = ta(), s = t.selectionStart;
-      if ((ch === ")" || ch === "]" || ch === "'") && s === t.selectionEnd && t.value.charAt(s) === ch) { t.setSelectionRange(s + 1, s + 1); changed(); return; }
+      if ((ch === ")" || ch === "]" || ch === "}" || ch === "'") && s === t.selectionEnd && t.value.charAt(s) === ch) { t.setSelectionRange(s + 1, s + 1); changed(); return; }
       if (PAIRS[ch]) return type(ch + PAIRS[ch], 1);
       type(ch);
     }
@@ -704,13 +706,13 @@
       key(symRow, "⇤", function () { press(ta(), ["", "untab"]); }, "ckb-act");
       [":", "(", ")", "[", "]", "'", "=", "<", "+", "-"].forEach(function (ch) { key(symRow, ch, function () { sym(ch); }); });
       keys.textContent = "";
-      var rows = page === "abc" ? LETTERS : NUMBERS;
+      var rows = page === "abc" ? LETTERS : NUMBERS_WI;
       rows.forEach(function (r, i) {
         var row = el("div", "ckb-row");
         if (i === 2 && page === "abc") key(row, "⇧", function () { shift = !shift; draw(); }, "ckb-act ckb-wide" + (shift ? " on" : ""));
         r.split("").forEach(function (ch) {
           key(row, page === "abc" && shift ? ch.toUpperCase() : ch, function () {
-            if (page !== "abc") { if (OPS.indexOf(ch) >= 0) op(ch); else type(ch); return; }
+            if (page !== "abc") { if (OPS.indexOf(ch) >= 0 || ch === "{" || ch === "}") sym(ch); else type(ch); return; }
             type(shift ? ch.toUpperCase() : ch);
             if (shift) { shift = false; draw(); }
           });

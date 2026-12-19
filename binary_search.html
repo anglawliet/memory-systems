@@ -69,8 +69,8 @@ td{padding:10px 12px;border:1px solid var(--border)}
 .scene-img{width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:16px;cursor:pointer;transition:transform .2s}
 .scene-img:hover{transform:scale(1.02)}
 </style>
-<link rel="stylesheet" href="legacy-colors.css?v=20261219a">
-<link rel="stylesheet" href="site.css?v=20261219a">
+<link rel="stylesheet" href="legacy-colors.css?v=20261219b">
+<link rel="stylesheet" href="site.css?v=20261219b">
 </head>
 <body>
 <header class="ms-topbar"><div class="ms-inner"><a class="ms-home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Memory Systems</span></a><nav class="ms-links"><a href="shankar_dada_trees.html">Trees</a><a href="graphs.html">Graphs</a><a href="dp_workshop.html">DP</a><a href="arrays.html">Arrays</a><a href="two_pointers.html">Two Pointers</a><a href="sliding_window.html">Sliding Window</a><a href="stack.html">Stack</a><a href="binary_search.html" class="on">Binary Search</a><a href="linked_list.html">Linked List</a><a href="heap.html">Heap</a><a href="tries.html">Tries</a></nav></div></header>
@@ -93,125 +93,134 @@ td{padding:10px 12px;border:1px solid var(--border)}
 <span class="lsn-tag">Part 1 of 11</span>
 <h4>What are we finding?</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_question.webp" alt="Where is 50? Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6, and the 50 at position 4 has a mint fill. A light-blue card with a bullseye says target = 50, and a mint trophy card says answer = 4. The robot points at the 50." width="1400" height="933" loading="lazy">
-<p>We get a sorted list called <code>nums</code> and a number called <code>target</code>. Sorted means the numbers go from smallest to largest. If <code>target</code> is in the list, we return its position. Otherwise, we return -1. Python counts positions from 0. Many write-ups call a position an index.</p>
-<p>In our story, <code>nums = [10, 20, 30, 40, 50, 60, 70]</code> and <code>target = 50</code>. The 10 is at position 0, the 20 at position 1, and so on up to the 70 at position 6. The 50 is at position 4, so the answer is 4.</p>
-<p>Later we search the same list for 35. The list has no 35, so the search returns -1.</p>
-<p>All numbers in the list are different. The numbers are tens, such as 10 and 70, while positions are small, such as 0 and 6. A number never looks like a position.</p>
+<p>Given a sorted array <code>nums</code> and a number <code>target</code>, find the position of the target. If the target is not in the array, return <code>-1</code>.</p>
+<p>For example, in <code>[10, 20, 30, 40, 50, 60, 70]</code>:</p>
+<ul>
+<li>Searching for <code>50</code> returns <code>4</code>.</li>
+<li>Searching for <code>35</code> returns <code>-1</code>.</li>
+</ul>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 2 of 11</span>
-<h4>What is the simple way, and why is it slow?</h4>
+<h4>Why not check every element?</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_simple.webp" alt="Check one by one? Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. Small curved arrows under the row hop from the 10 to the 20, the 30, the 40 and the 50. The 10, the 20, the 30 and the 40 are faded grey, and the 50 is mint. A tag says 5 checks. The robot thinks with a hand on its chin." width="1400" height="933" loading="lazy">
-<p>The simple way reads left to right and stops at the target. For 50, it checks 10, 20, 30, 40, then finds 50 on the fifth check. For 35, it checks all 7 numbers, finds no 35, and returns -1.</p>
-<p>The question allows lists of 10,000 numbers. If the target is missing, the simple way checks every number. One search can take 10,000 checks.</p>
-<p>The simple way ignores the key fact that the list is sorted. On a shuffled list, it would make the same checks.</p>
+<p>The simplest approach is to check each element from left to right until we find the target.</p>
+<p>This takes O(n) time because, in the worst case, we must check every element.</p>
+<p>However, since the array is sorted, we can eliminate multiple elements with a single comparison.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 3 of 11</span>
-<h4>What does one check tell us?</h4>
+<h4>The key insight</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_sorted.webp" alt="One check drops four. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. A mint arrow named mid points down at the 40. A white card tagged value says 40 &lt; 50. The 10, the 20, the 30 and the 40 are faded grey under a soft grey cover marked thrown away. The robot points at the cover." width="1400" height="933" loading="lazy">
-<p>In a sorted list, one check tells us about many numbers. Suppose we check 40 while looking for 50. The 40 is smaller than 50. The 10, 20 and 30 are left of 40, so they are smaller too. None of those four numbers can be 50.</p>
-<p>One check of 40 rules out four numbers: 40 and the three numbers left of it. If 50 is in the list, it must be right of 40, among 50, 60 and 70.</p>
-<p>The reverse also works. If a checked number is bigger than the target, the target can only be left of it.</p>
-<p>The best number to check is in the middle. Checking the first number, 10, rules out only 10. Checking the middle number, 40, rules out about half the list, whichever side the target is on. For 50, 40 rules out the left half. For 20, 40 would rule out the right half.</p>
+<p>Suppose we are searching for 50 and check the middle element, 40.</p>
+<p>Since 40 is smaller than 50, every element to its left is also smaller than 50. We can eliminate 10, 20, 30 and 40 without checking them individually.</p>
+<p>Similarly, if the middle value is greater than the target, we can eliminate the middle element and everything to its right.</p>
+<p class="p704-ans">By checking the middle element, we eliminate roughly half of the remaining elements in each iteration.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 4 of 11</span>
-<h4>How do we keep track of the numbers that are left?</h4>
+<h4>How do we track the search space?</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_range.webp" alt="The search range. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6, all plain white. The lavender flag left hangs under the 10, the light-yellow flag right hangs under the 70, and the mint arrow mid points down at the 40 at position 3. A small card says mid = (0 + 6) // 2 = 3. The robot points at the 40." width="1400" height="933" loading="lazy">
-<p>Numbers that can still be the target form one unbroken stretch of the list. We call this stretch the search range.</p>
-<p>We track the search range with two positions. The pointer <code>left</code> points to its first number, and the pointer <code>right</code> points to its last. At the start, the range is the whole list, so <code>left</code> is 0 and <code>right</code> is 6.</p>
-<p>The middle position is <code>left</code> plus <code>right</code>, divided by 2 and rounded down. For positions 0 and 6, the sum is 6, so the middle position is 3 and 40 sits there. With an even count, rounding picks the left middle number. Python's <code>//</code> divides and drops the remainder, so the code uses <code>(left + right) // 2</code>.</p>
+<p>We use two pointers:</p>
+<ul>
+<li><code>left</code> is the first position to consider.</li>
+<li><code>right</code> is the last position to consider.</li>
+</ul>
+<p>Initially, the search space includes the entire array.</p>
+<pre class="snip"><span class="snl" style="padding-left:2ch;text-indent:-2ch">left = <span class="k-num">0</span></span><span class="snl" style="padding-left:2ch;text-indent:-2ch">right = <span class="k-bi">len</span>(<wbr>nums) - <span class="k-num">1</span></span></pre>
+<p>In each iteration, we calculate the middle position:</p>
+<pre class="snip"><span class="snl" style="padding-left:2ch;text-indent:-2ch">mid = (<wbr>left + right) // <span class="k-num">2</span></span></pre>
+<p>We then compare <code>nums[mid]</code> with the target to decide which half to eliminate.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 5 of 11</span>
-<h4>How does the search find 50?</h4>
-<p>The range starts as the whole list. Each check compares its middle number with 50 and drops the part that cannot hold 50.</p>
-
-<h5 class="p704-add">Check the 40</h5>
+<h4>How do we find 50?</h4>
+<h5 class="p704-add">Iteration 1: Check 40</h5>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_check40.webp" alt="40 is too small. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. The mint arrow mid points at the 40, and a card tagged value says 40 &lt; 50. The 10, the 20, the 30 and the 40 are faded grey under a soft grey cover. A curved arrow with a lavender pill go right moves the lavender flag left from the 10 to the 50. The light-yellow flag right stays under the 70. The robot pushes the left flag." width="1400" height="933" loading="lazy">
-<p>The range holds all seven numbers, from 10 at position 0 to 70 at position 6. The middle position is 3, where 40 sits. Because 40 is smaller than 50, 50 must be right of 40.</p>
-<p>We drop 40 and everything left of it. Move <code>left</code> one past the middle, to position 4. The range now holds 50, 60 and 70.</p>
-
-<h5 class="p704-add">Check the 60</h5>
+<p>40 is smaller than 50. Eliminate 40 and everything to its left.</p>
+<p><code>left = mid + 1</code></p>
+<p>Remaining elements: <code>[50, 60, 70]</code></p>
+<h5 class="p704-add">Iteration 2: Check 60</h5>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_check60.webp" alt="60 is too big. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. The 10 to the 40 are already grey. The mint arrow mid points at the 60, and a card tagged value says 60 &gt; 50. The 60 and the 70 go faded grey under a soft grey cover. A curved arrow with a light-yellow pill go left moves the light-yellow flag right from the 70 to the 50, so both flags now hang under the 50. The robot pushes the right flag." width="1400" height="933" loading="lazy">
-<p>The range runs from position 4 to position 6. The middle position is 5, where 60 sits. Because 60 is bigger than 50, 50 must be left of 60.</p>
-<p>We drop 60 and everything right of it. Move <code>right</code> one before the middle, to position 4. The range now holds only 50.</p>
-
-<h5 class="p704-add">Check the 50</h5>
+<p>60 is greater than 50. Eliminate 60 and everything to its right.</p>
+<p><code>right = mid - 1</code></p>
+<p>Remaining elements: <code>[50]</code></p>
+<h5 class="p704-add">Iteration 3: Check 50</h5>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_found.webp" alt="Found 50. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. Every tile except the 50 is faded grey, and the 50 has a mint fill. The mint arrow mid points at the 50, and both flags, left and right, hang under it. A mint pill says found, and a mint trophy card says answer = 4. The robot gives a thumbs-up." width="1400" height="933" loading="lazy">
-<p>Both <code>left</code> and <code>right</code> are now 4, so the range holds one number. The middle position is 4, where 50 sits. The 50 equals the target, so the search returns 4.</p>
-<p class="p704-ans">The answer is 4 after three checks instead of five.</p>
+<p>50 equals the target. Return <code>mid</code>, which is 4.</p>
+<p class="p704-ans">We found the target in just three comparisons.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 6 of 11</span>
-<h4>What happens when the target is not in the list?</h4>
-<p>Now we search the same list for 35. No number is 35, so the search must notice when nothing is left to check.</p>
-
-<h5 class="p704-add">Check the 40</h5>
+<h4>What if the target doesn't exist?</h4>
+<p>Let's search for 35.</p>
+<h5 class="p704-add">Iteration 1: Check 40</h5>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_miss40.webp" alt="Looking for 35. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. A light-blue card says target = 35. The mint arrow mid points at the 40, and a card tagged value says 40 &gt; 35. The 40, the 50, the 60 and the 70 are faded grey under a soft grey cover. A curved arrow with a light-yellow pill go left moves the flag right from the 70 to the 30. The flag left stays under the 10. The robot points at the cover." width="1400" height="933" loading="lazy">
-<p>The range holds all seven numbers. The middle number is 40 at position 3. Because 40 is bigger than 35, 35 could only be left of 40. Move <code>right</code> one before the middle, to position 2. The range holds 10, 20 and 30.</p>
-
-<h5 class="p704-add">Check the 20</h5>
+<p>40 is greater than 35. Eliminate 40 and everything to its right.</p>
+<p><code>right = mid - 1</code></p>
+<p>Remaining elements: <code>[10, 20, 30]</code></p>
+<h5 class="p704-add">Iteration 2: Check 20</h5>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_miss20.webp" alt="20 is too small. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. The 40 to the 70 are already grey. The mint arrow mid points at the 20, and a card tagged value says 20 &lt; 35. The 10 and the 20 turn grey under a soft grey cover. A curved arrow with a lavender pill go right moves the flag left from the 10 to the 30, so both flags now hang under the 30. The robot pushes the left flag." width="1400" height="933" loading="lazy">
-<p>The range runs from position 0 to position 2. The middle number is 20 at position 1. Because 20 is smaller than 35, 35 could only be right of 20. Move <code>left</code> one past the middle, to position 2. The range holds only 30.</p>
-
-<h5 class="p704-add">Check the 30</h5>
+<p>20 is smaller than 35. Eliminate 20 and everything to its left.</p>
+<p><code>left = mid + 1</code></p>
+<p>Remaining elements: <code>[30]</code></p>
+<h5 class="p704-add">Iteration 3: Check 30</h5>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_miss30.webp" alt="No numbers left. Seven white tiles 10 to 70 sit at positions 0 to 6, and every tile is faded grey. The mint arrow mid points at the 30, and a card tagged value says 30 &lt; 35. A lavender pill go right moves the flag left past the 30 to the 40, so the flag right under the 30 now sits left of the flag left. A pink card says answer = -1. The robot thinks with a hand on its chin." width="1400" height="933" loading="lazy">
-<p>Both <code>left</code> and <code>right</code> are 2, so the range holds one number. The middle number is 30 at position 2. Because 30 is smaller than 35, move <code>left</code> one past the middle, to position 3.</p>
-<p>Now <code>left</code> is 3 and <code>right</code> is 2. The range starts after it ends, so it holds no numbers. The 35 is not in the list, and the search returns -1.</p>
-<p class="p704-ans">The answer is -1 after three checks instead of seven.</p>
-<p>In both searches, every check ended in one of three ways. We give the three moves names.</p>
-<ul>
-<li>Go right happens when the middle number is smaller than the target. Go right moves <code>left</code> one past the middle.</li>
-<li>Go left happens when the middle number is bigger than the target. Go left moves <code>right</code> one before the middle.</li>
-<li>Found happens when the middle number equals the target. Found returns the middle position.</li>
-</ul>
+<p>30 is smaller than 35. Eliminate 30.</p>
+<p><code>left = mid + 1</code></p>
+<p>Now <code>left</code> is 3 and <code>right</code> is 2. The search space is empty, so we return <code>-1</code>.</p>
 </section>
 
 <section class="lsn-part lsn-hard">
 <span class="lsn-tag">Part 7 of 11</span>
-<h4>Why do we move past the middle?</h4>
+<h4>Why do we use <code>mid + 1</code> and <code>mid - 1</code>?</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_stuck.webp" alt="Stuck on 20. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. Only the 20 and the 30 are white, and the rest are faded grey. The flag left and the mint arrow mid both mark the 20, and the flag right hangs under the 30. A pink loop arrow goes from the 20 back to the 20 with a pink pill that says left = mid. The robot thinks with a hand on its chin." width="1400" height="933" loading="lazy">
-<p>Go right moves <code>left</code> to <code>mid + 1</code>, one past the middle. We already checked the middle number, and it is not the target, so it must leave the range.</p>
-<p>Suppose go right moved <code>left</code> to the middle position. Search for 35 again. The 40 sends the search left, leaving 10, 20 and 30. The middle number is 20, which is smaller than 35, so <code>left</code> moves to 20's position, 1. The range now holds 20 and 30.</p>
-<p>The middle of positions 1 and 2 is position 1 again. The search checks 20 again, moves <code>left</code> to the same spot, and never stops.</p>
-<p>With <code>mid + 1</code>, every check drops at least the middle number, so the range always shrinks. Go left uses <code>mid - 1</code> for the same reason.</p>
+<p>We have already checked <code>nums[mid]</code> and know it is not the target. There is no reason to check it again.</p>
+<p>If we use <code>left = mid</code> or <code>right = mid</code>, the search space may stop shrinking, causing an infinite loop.</p>
+<p>For example, search for 35 with <code>left = mid</code>. After checking 40, the remaining elements are <code>[10, 20, 30]</code>. The middle is 20, which is smaller than 35, so <code>left</code> moves to 20's position, 1. The remaining elements are <code>[20, 30]</code>. The middle of positions 1 and 2 is position 1 again, so the search checks 20 forever.</p>
+<p>Using <code>mid + 1</code> and <code>mid - 1</code> ensures that every unsuccessful iteration eliminates at least one element.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 8 of 11</span>
-<h4>Why does the loop run while left &lt;= right?</h4>
+<h4>Why do we use <code>while left &lt;= right</code>?</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_last.webp" alt="One number left. Seven white tiles 10, 20, 30, 40, 50, 60 and 70 sit in a row at positions 0 to 6. Every tile except the 50 is faded grey. Both flags, left and right, hang under the 50, and the mint arrow mid points at it. A small grey tag says left == right, and a mint check mark sits beside the 50. The robot points at the 50." width="1400" height="933" loading="lazy">
-<p>The range holds numbers while <code>left</code> is at or before <code>right</code>. When they are equal, the range still holds one number, which may be the target.</p>
-<p>In the search for 50, the last range held only 50, with <code>left</code> and <code>right</code> both at position 4. A loop that ran only while <code>left &lt; right</code> would stop there. The 50 would never be checked, and the search would wrongly return -1.</p>
-<p>The loop ends when <code>left</code> passes <code>right</code>, as in the search for 35, where <code>left</code> became 3 and <code>right</code> became 2. The range is empty, so the line after the loop returns -1.</p>
+<p>When <code>left == right</code>, there is still one element remaining. That element could be our target, so we must check it.</p>
+<p>In the search for 50, the last remaining element is 50, with <code>left</code> and <code>right</code> both at position 4. With <code>while left &lt; right</code>, the loop stops before checking 50 and wrongly returns <code>-1</code>.</p>
+<p>Only when <code>left &gt; right</code> is the search space empty.</p>
+<p>Therefore, we continue searching while <code>left &lt;= right</code>.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 9 of 11</span>
-<h4>What stays true, and how fast is it?</h4>
+<h4>Why does binary search work?</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_halves.webp" alt="Half is gone each check. Three stages from left to right, joined by arrows. First a row of seven small tiles from 10 to 70 tagged 7 numbers, then a row of three tiles 50, 60 and 70 tagged 3 numbers, then the single tile 50 tagged 1 number. The robot floats beside the last stage." width="1400" height="933" loading="lazy">
-<p>Two facts held after every check in both searches.</p>
+<p>Binary search works because:</p>
 <ul>
-<li>If the target is in the list, it stays inside the range. Each move drops only numbers that cannot be the target, because the list is sorted.</li>
-<li>Each check makes the range smaller. The middle number always leaves, along with about half of the other numbers.</li>
+<li>The array is sorted, so we can safely determine which half cannot contain the target.</li>
+<li>Each unsuccessful iteration reduces the search space.</li>
 </ul>
-<p>The search either finds the target or runs out of numbers. The search never skips past the target.</p>
-<p>Each check about halves the range. Seven numbers shrink to three, then to one, so a search of 7 numbers needs at most 3 checks. A list of 10,000 numbers needs at most 14 checks, while the simple way could need 10,000.</p>
-<p>For n numbers, the time is O(log n). In plain words, checks grow by only one each time the list doubles. The search keeps only a few positions, so the extra space is O(1).</p>
+<p>Since we eliminate roughly half the remaining elements each time, the time complexity is <strong>O(log n)</strong>.</p>
+<p>We only store a few variables, so the extra space complexity is <strong>O(1)</strong>.</p>
 <div class="code-text v2" data-src="def search(nums, target):&#10;    # the search range runs from left to right&#10;    left = 0&#10;    right = len(nums) - 1&#10;    while left &lt;= right:&#10;        mid = (left + right) // 2&#10;        value = nums[mid]&#10;        if value == target:&#10;            # found: mid holds the target&#10;            return mid&#10;        elif value &lt; target:&#10;            # go right: drop mid and the left side&#10;            left = mid + 1&#10;        else:&#10;            # go left: drop mid and the right side&#10;            right = mid - 1&#10;    return -1&#10;"><div class="code-label"><span class="dots"><i></i><i></i><i></i></span>Python code<button class="step-btn" type="button">Build it &#9654;</button></div><div class="code-body"><div class="code-inner"><div class="ln" data-l="1" style="padding-left:calc(10px + 2ch);text-indent:-2ch"><span class="k-kw">def</span> <span class="k-def">search</span>(<wbr>nums, target):</div><div class="ln" data-l="2" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  <span class="k-com"># the search range runs from left to right</span></div><div class="ln" data-l="3" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  left = <span class="k-num">0</span></div><div class="ln" data-l="4" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  right = <span class="k-bi">len</span>(<wbr>nums) - <span class="k-num">1</span></div><div class="ln" data-l="5" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  <span class="k-kw">while</span> left &lt;= right:</div><div class="ln" data-l="6" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    mid = (<wbr>left + right) // <span class="k-num">2</span></div><div class="ln" data-l="7" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    value = nums[mid]</div><div class="ln" data-l="8" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    <span class="k-kw">if</span> value == target:</div><div class="ln" data-l="9" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      <span class="k-com"># found: mid holds the target</span></div><div class="ln" data-l="10" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      <span class="k-kw">return</span> mid</div><div class="ln" data-l="11" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    <span class="k-kw">elif</span> value &lt; target:</div><div class="ln" data-l="12" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      <span class="k-com"># go right: drop mid and the left side</span></div><div class="ln" data-l="13" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      left = mid + <span class="k-num">1</span></div><div class="ln" data-l="14" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    <span class="k-kw">else</span>:</div><div class="ln" data-l="15" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      <span class="k-com"># go left: drop mid and the right side</span></div><div class="ln" data-l="16" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      right = mid - <span class="k-num">1</span></div><div class="ln" data-l="17" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  <span class="k-kw">return</span> -<span class="k-num">1</span></div></div></div><script type="application/json" class="steps">[{"lines": "1", "ask": "Why not check every number?", "say": "Take `nums = [10, 20, 30, 40, 50, 60, 70]` and `target = 50`. I want the position of 50, which is 4. If the target is missing, I return -1.\nThe simple way finds 50 on the fifth check. A search for 35 reads all 7 numbers before returning -1, and a list of 10,000 numbers can take 10,000 checks. The list is sorted, so I want to use that."}, {"lines": "", "ask": "What does one check of the middle number tell me?", "say": "The middle number is 40, which is smaller than 50. Because the list is sorted, 10, 20 and 30 are smaller too. One check drops four numbers, and 50 can only be among 50, 60 and 70.\nIf the target were 20, the same check would drop 40 and everything right of it. A middle check drops about half of what remains."}, {"lines": "2-4", "ask": "How do I track the numbers that could still be the target?", "say": "The remaining numbers form one unbroken stretch, called the search range. I track it with two positions. `left` is the first position, and `right` is the last.\nAt the start, the range is the whole list. The 10 is at position 0, so `left` is 0. The 70 is at position 6, which is `len(nums) - 1`, so `right` is 6."}, {"lines": "5", "ask": "How long do I keep searching?", "say": "I keep searching while the range has at least one number. That is true while `left` is at or before `right`, so the loop runs `while left <= right`.\nWhen `left` passes `right`, the range is empty and the loop ends."}, {"lines": "6-7", "ask": "Which number do I check?", "say": "I check the middle number. The range runs from position 0 to position 6. The middle position `(0 + 6) // 2` is 3, so `value` is 40. The `//` sign divides and drops any remainder.\nWith an even count, `//` picks the left middle number. Python numbers never overflow, so adding `left` and `right` is safe here."}, {"lines": "8-10", "ask": "What if the middle number is the target?", "say": "I am done and return its position. We call this move found. In the search for 50, the last check lands on position 4, so I return 4.\nI check found first because the other moves drop the middle number."}, {"lines": "11-13", "ask": "What if the middle number is too small?", "say": "The first check finds 40, which is smaller than 50. I drop 40 and everything left of it. `left` moves one past the middle, `mid + 1`, to position 4. The range holds 50, 60 and 70.\nWe call this move go right because the search continues in the right part."}, {"lines": "14-16", "ask": "What if the middle number is too big?", "say": "The range runs from position 4 to position 6, and the middle number is 60 at position 5. Because 60 is bigger than 50, I drop 60 and everything right of it. `right` moves one before the middle, `mid - 1`, to position 4. The range holds only 50.\nWe call this move go left. The next check lands on 50, and found returns 4."}, {"lines": "", "ask": "Why mid + 1 and not mid?", "say": "Go right already checked the middle number, so it must leave the range. Search for 35 with `left = mid` instead.\n* The 40 is bigger than 35, so go left leaves 10, 20 and 30.\n* The middle number is 20. Because 20 is smaller than 35, `left` moves to its position, 1. The range holds 20 and 30.\n* The middle of positions 1 and 2 is 1 again, so the search checks 20 forever.\nWith `mid + 1`, every check drops at least one number, so the range shrinks. Go left uses `mid - 1` for the same reason."}, {"lines": "", "ask": "Why left <= right and not left < right?", "say": "In the search for 50, the last range holds only 50, with `left` and `right` both at position 4. A range with one number still needs a check.\nWith `left < right`, the loop would stop there. The 50 would never be checked, and the function would wrongly return -1. The list `[5]` with target 5 would fail too."}, {"lines": "17", "ask": "What if the target is not in the list?", "say": "Search for 35. The 40 is bigger, so go left moves `right` to position 2. The 20 is smaller, so go right moves `left` to position 2. The range holds only 30.\nThe 30 is smaller than 35, so go right moves `left` to position 3. Now `left` is 3 and `right` is 2, so the range is empty. The loop ends, and the line after it returns -1."}, {"lines": "", "ask": "Why can't the search skip past the target?", "say": "Every move drops only numbers that cannot be the target. When 40 is smaller than 50, every number left of 40 is smaller than 50 because the list is sorted. If the target is in the list, it stays inside the range.\nThe range shrinks with every check, so the search either finds the target or ends empty. An empty range means the target was not in the list."}, {"lines": "", "ask": "How fast is it?", "say": "Each check about halves the range. Seven numbers shrink to three, then to one, so 7 numbers need at most 3 checks. A list of 10,000 numbers needs at most 14 checks, while the simple way could need 10,000.\nFor n numbers, the time is O(log n), which means one more check each time the list doubles. The search keeps only `left`, `right`, `mid` and `value`, so the extra space is O(1)."}]</script></div><script type="application/json" class="wi-data">{"question": "The sorted list `nums` has different numbers. Return the position of `target` in `nums`, or -1 if it is missing. Positions start at 0.", "example": ["# nums = [10, 20, 30, 40, 50, 60, 70]", "# target = 50", "# expected result = 4"], "example_note": "The 50 is at position 4, so the answer is 4. A search for 35 in the same list returns -1.", "given": "def search(nums, target):\n", "keys": [["left"], ["right"], ["mid"], ["value"], ["nums[mid]"], ["// 2"], ["+ 1"], ["- 1"], ["return"]], "slow_tip": "Check that each check moves `left` or `right` past the middle. The code must not read numbers one by one.", "steps": [{"ask": "How do I track the numbers that could still be the target?", "do": "Create the search range. Set `left` to the first position, 0, and `right` to the last position, `len(nums) - 1`. For the list of seven numbers, `right` is 6.", "indent": 4, "names": ["left", "right"], "answer": "# the search range runs from left to right\nleft = 0\nright = len(nums) - 1", "what": ["sets `left` to the first position", "sets `right` to the last position"], "forms": [[[0, "left = 0"], [0, "right = len(nums) - 1"]], [[0, "left, right = 0, len(nums) - 1"]]]}, {"ask": "Which number do I check, and for how long?", "do": "Write a loop that runs while `left` is at or before `right`. Inside it, set `mid` to the range's middle position and `value` to the number there. On the first pass, `mid` is 3 and `value` is 40. Leave the rest for the next steps.", "indent": 4, "names": ["mid", "value"], "answer": "while left <= right:\n    mid = (left + right) // 2\n    value = nums[mid]", "what": ["loops while the range holds at least one number", "sets `mid` to the middle position", "sets `value` to the middle number"], "forms": [[[0, "while left <= right:", "while right >= left:"], [1, "mid = (left + right) // 2", "mid = left + (right - left) // 2"], [1, "value = nums[mid]"]]]}, {"ask": "What if the middle number is the target?", "do": "Write the move found. If `value` equals `target`, return `mid`. For example, the last check of the search for 50 lands on the 50 at position 4 and returns 4.", "indent": 8, "names": [], "answer": "if value == target:\n    # found: mid holds the target\n    return mid", "what": ["checks whether `value` equals `target`", "returns `mid`"], "forms": [[[0, "if value == target:", "if target == value:", "if nums[mid] == target:"], [1, "return mid"]]]}, {"ask": "What if the middle number is too small?", "do": "Write go right. If `value` is smaller than `target`, move `left` one past the middle. For example, 40 is smaller than 50, so `left` becomes 4.", "indent": 8, "names": [], "answer": "elif value < target:\n    # go right: drop mid and the left side\n    left = mid + 1", "what": ["checks whether `value` is smaller than `target`", "moves `left` to one past the middle"], "forms": [[[0, "elif value < target:", "elif target > value:", "elif nums[mid] < target:"], [1, "left = mid + 1"]]]}, {"ask": "What if the middle number is too big?", "do": "Write go left. Otherwise, the middle number is too big, so move `right` one before the middle. For example, 60 is bigger than 50, so `right` becomes 4.", "indent": 8, "names": [], "answer": "else:\n    # go left: drop mid and the right side\n    right = mid - 1", "what": ["moves `right` to one before the middle"], "forms": [[[0, "else:", "elif value > target:"], [1, "right = mid - 1"]]]}, {"ask": "What if the target is not in the list?", "do": "After the loop, return -1. The loop ends only when the range is empty, as in the search for 35, where `left` ends at 3 and `right` at 2.", "indent": 4, "names": [], "answer": "return -1", "what": ["returns -1 after the loop"], "forms": [[[0, "return -1"]]]}]}</script>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 10 of 11</span>
-<h4>The one idea to remember</h4>
+<h4>The idea to remember</h4>
 <img class="lsn-pic" src="binary_search/images/panels/p704_s_remember.webp" alt="The one idea to remember. A small example shows the seven tiles 10 to 70 with every tile faded grey except the mint 50, both flags left and right under the 50, and the mint arrow mid above it. A lavender pill go right says that a middle number that is too small sets left to mid + 1. A light-yellow pill go left says that a middle number that is too big sets right to mid - 1. A mint pill found says return mid. The robot gives a thumbs-up and says check the middle, drop half." width="1400" height="933" loading="lazy">
+<p>Check the middle element and eliminate the half that cannot contain the target.</p>
+<ul>
+<li>If <code>nums[mid] == target</code>, return <code>mid</code>.</li>
+<li>If <code>nums[mid] &lt; target</code>, move <code>left</code> to <code>mid + 1</code>.</li>
+<li>If <code>nums[mid] &gt; target</code>, move <code>right</code> to <code>mid - 1</code>.</li>
+</ul>
+<p>If no elements remain, return <code>-1</code>.</p>
 </section>
 
 <section class="lsn-part">
@@ -1275,11 +1284,11 @@ else:
 </div></div>
 
 </div>
-<script src="site.js?v=20261219a" defer></script>
-<script src="code-edit.js?v=20261219a" defer></script>
-<script src="code-steps.js?v=20261219a" defer></script>
-<script src="codekeys.js?v=20261219a" defer></script>
-<script src="practice.js?v=20261219a" defer></script>
-<script src="write-it.js?v=20261219a" defer></script>
+<script src="site.js?v=20261219b" defer></script>
+<script src="code-edit.js?v=20261219b" defer></script>
+<script src="code-steps.js?v=20261219b" defer></script>
+<script src="codekeys.js?v=20261219b" defer></script>
+<script src="practice.js?v=20261219b" defer></script>
+<script src="write-it.js?v=20261219b" defer></script>
 </body>
 </html>

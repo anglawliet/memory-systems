@@ -69,8 +69,8 @@ td{padding:10px 12px;border:1px solid var(--border)}
 .scene-img{width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:16px;cursor:pointer;transition:transform .2s}
 .scene-img:hover{transform:scale(1.02)}
 </style>
-<link rel="stylesheet" href="legacy-colors.css?v=20261211a">
-<link rel="stylesheet" href="site.css?v=20261211a">
+<link rel="stylesheet" href="legacy-colors.css?v=20261219a">
+<link rel="stylesheet" href="site.css?v=20261219a">
 </head>
 <body>
 <header class="ms-topbar"><div class="ms-inner"><a class="ms-home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Memory Systems</span></a><nav class="ms-links"><a href="shankar_dada_trees.html">Trees</a><a href="graphs.html">Graphs</a><a href="dp_workshop.html">DP</a><a href="arrays.html">Arrays</a><a href="two_pointers.html" class="on">Two Pointers</a><a href="sliding_window.html">Sliding Window</a><a href="stack.html">Stack</a><a href="binary_search.html">Binary Search</a><a href="linked_list.html">Linked List</a><a href="heap.html">Heap</a><a href="tries.html">Tries</a></nav></div></header>
@@ -684,112 +684,110 @@ else:
 <span class="lsn-tag">Part 1 of 12</span>
 <h4>What are we finding?</h4>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_question.webp" alt="How much water stays? Seven white bars of heights 20, 0, 50, 0, 10, 30 and 40 stand on a ground line, with positions 0 to 6 under it. Soft-blue water fills the spot at position 1 up to the top of the 20, and the spots at positions 3, 4 and 5 up to the top of the 40. A mint trophy card says water = 100. The robot points at the water." width="1400" height="933" loading="lazy">
-<p>We get a list called <code>height</code>. Each number gives one bar's height. Every bar is one unit wide. Rain fills the dips between taller bars. Return the total water that stays.</p>
-<p>Our story uses <code>height = [20, 0, 50, 0, 10, 30, 40]</code>. Python starts positions at 0, so 20 is at position 0 and 40 is at position 6. A height of 0 means ground with no bar.</p>
-<p>Positions 1, 3, 4 and 5 hold 20, 40, 30 and 10 units of water. The answer is 100. The 20, 50 and 40 hold no water because water runs off them.</p>
-<p>Heights and water amounts are tens. Positions are 0 to 6, so a position never looks like a height.</p>
-<p>Each picture shows a white column for a bar, its height above it, and the position below the ground line. Soft-blue water fills the space between bars.</p>
+<p>Each number represents the height of a bar. Every bar is one unit wide. When it rains, water gets trapped between taller bars. Our goal is to calculate the total amount of trapped water.</p>
+<p>For <code>height = [20, 0, 50, 0, 10, 30, 40]</code>, positions 1, 3, 4 and 5 hold water.</p>
+<p>The trapped water is 20 + 40 + 30 + 10 = 100.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 2 of 12</span>
-<h4>How much water sits over one spot?</h4>
-<p>Look at position 4, whose bar is 10 high. Water rises until it spills over a bar on either side. Find the tallest bar on the left and on the right.</p>
+<h4>How much water can one position hold?</h4>
+<p>Let’s calculate the water at position 4, where the bar has a height of 10. Find the tallest bar on both sides.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_spot.webp" alt="Water over one spot. The seven bars 20, 0, 50, 0, 10, 30 and 40 stand at positions 0 to 6. Only the spot at position 4 has water, from the top of its 10 bar up to a dashed line at the top of the 40. A lavender tag on the 50 says left 50, a light-yellow tag on the 40 says right 40, and a label at the water says 40 - 10 = 30. The robot thinks with a hand on its chin." width="1400" height="933" loading="lazy">
-<p>The tallest left bar is 50 at position 2. The tallest right bar is 40 at position 6. Water rises to 40, the smaller height, because higher water spills over 40. The bar fills the bottom 10, so the water is 40 minus 10, or 30.</p>
-<p>Water over a spot is the smaller tallest bar on either side, minus the spot's height. Position 1 has 20 on the left and 50 on the right. The smaller is 20, so 20 minus 0 is 20.</p>
-<p>Each side includes the spot's own bar. The 50 at position 2 is tallest on both sides, so its water is 50 minus 50, or 0. A bar tallest on one side gets 0, never a negative amount. The 20 at position 0 has no left bar, so its water is 20 minus 20.</p>
+<p>The tallest bar on the left is 50. The tallest bar on the right is 40. Water cannot rise above 40 because it would spill over the right wall.</p>
+<p>The bar itself occupies 10 units, leaving 40 − 10 = 30 units of water.</p>
+<code>water = min(left_max, right_max) - height[i]</code>. Include the current bar when calculating both maximums. This ensures the water amount is never negative.
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 3 of 12</span>
-<h4>What is the simple way?</h4>
-<p>The simple way applies that rule to every spot. For each spot, it searches left for the tallest bar, searches right for the tallest bar, and adds the water.</p>
-<p>At position 4, the simple way searches 20, 0, 50, 0 and 10 on the left and finds 50. The simple way searches 10, 30 and 40 on the right and finds 40. The spot gets 40 minus 10, or 30. All seven spots total 100.</p>
+<h4>What is the simplest solution?</h4>
+<p>We know how to calculate water at one position. Repeat the same calculation for every position.</p>
+<p>Find the tallest bar from the beginning to the current position. Find the tallest bar from the current position to the end. Calculate the trapped water and add it to the total.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 4 of 12</span>
-<h4>Why is the simple way slow?</h4>
-<p>Each spot looks at every bar. Seven bars need 49 looks. The limit is 20,000 bars, which need 400 million looks. Python makes about ten million looks per second, so one list could take about 40 seconds.</p>
-<p>The simple way repeats searches. Positions 3, 4 and 5 each search the left side and find the same 50.</p>
+<h4>Why is this slow?</h4>
+<p>We search the array again for every position. This takes O(n²) time. For 20,000 bars, that is about 400 million looks, which takes about 40 seconds in Python.</p>
+<p>For example, positions 3, 4 and 5 all have the same left maximum of 50. But we calculate it separately each time. Can we calculate these maximums once and reuse them?</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 5 of 12</span>
-<h4>Can we write the tallest bars down once?</h4>
-<p>A left-to-right walk records the tallest bar seen so far: <code>[20, 20, 50, 50, 50, 50, 50]</code>. A right-to-left walk records: <code>[50, 50, 50, 40, 40, 40, 40]</code>.</p>
+<h4>Can we calculate the maximums in advance?</h4>
+<p>Walk from left to right, remembering the tallest bar seen so far: <code>[20, 20, 50, 50, 50, 50, 50]</code>. Do the same from right to left: <code>[50, 50, 50, 40, 40, 40, 40]</code>.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_arrays.webp" alt="Write the tallest down once. The seven bars 20, 0, 50, 0, 10, 30 and 40 stand at positions 0 to 6. Under them, a lavender row named from left holds 20, 20, 50, 50, 50, 50 and 50 with an arrow pointing right. Under that, a light-yellow row named from right holds 50, 50, 50, 40, 40, 40 and 40 with an arrow pointing left. Each number sits under its bar. The robot points at the two rows." width="1400" height="933" loading="lazy">
-<p>A third walk takes the smaller number at each spot and subtracts the bar's height. At position 4, the numbers are 50 and 40. The smaller is 40, and 40 minus 10 is 30.</p>
-<p>Three walks over 20,000 bars take about 60,000 steps, not 400 million looks. The two lists use 40,000 extra numbers. Interviewers often ask for no extra lists.</p>
+<p>Now we already have both maximums for every position. We can calculate the trapped water without searching again.</p>
+<p>This reduces time to O(n), but we still need two additional arrays. Can we solve this without storing those arrays?</p>
 </section>
 
 <section class="lsn-part lsn-hard">
 <span class="lsn-tag">Part 6 of 12</span>
-<h4>What do we really need from the bars?</h4>
-<p>The rule uses the smaller of the two tallest bars. Once one side is smaller, the exact height of the bigger side does not matter.</p>
+<h4>Do we need to know both maximums?</h4>
+<p>Imagine we are calculating water at position 1.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_limit.webp" alt="The smaller side knows. Seven spots stand at positions 0 to 6. The bars 20 and 0 at positions 0 and 1 and the 40 at position 6 are clear, and the four bars in the middle hide under a grey cloud with a question mark. The lavender flag left hangs under position 1 and the light-yellow flag right hangs under position 6. Soft-blue water fills position 1 up to the top of the 20. A card says left_max = 20, then a less-than sign, then a card that says right_max = 40. The robot gives a thumbs-up." width="1400" height="933" loading="lazy">
-<p>At position 1, the tallest left bar is 20. On the right, suppose we have seen only the last bar, 40, not the middle 50. The right side already has a bar of 40. Unseen bars can only make that side taller.</p>
-<p>The left side is smaller, with 20, whatever is hidden in the middle. Position 1 gets 20 minus 0, or 20. We need the tallest left bar and one taller bar somewhere on the right.</p>
-<p>That gives the plan. Walk inward from both ends and keep the tallest bar seen on each side. Fill the next spot on the side with the smaller tallest bar, because that side already knows its limit.</p>
+<p>We know the tallest bar on its left is 20. We have also seen a bar of height 40 somewhere on its right. We haven’t explored the middle bars yet. But does that matter?</p>
+<p>Even if there is a bar of height 50, 100 or 200 somewhere on the right, water will still spill over the left wall at 20. So position 1 holds 20 − 0 = 20 units.</p>
+<p>We only need the exact maximum on one side and a wall at least as tall on the other side. This is why we can use two pointers.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 7 of 12</span>
-<h4>What happens on the left side first?</h4>
-<p>A pointer stores a list position. The pointer <code>left</code> starts at the first bar, 20 at position 0. The pointer <code>right</code> starts at the last bar, 40 at position 6. The values <code>left_max</code> and <code>right_max</code> store the tallest bar seen by each pointer. Both start at 0, as does <code>water</code>.</p>
-<p>The walk uses passes. Each pass looks at the two pointed-to bars, fills one spot, and moves one pointer inward.</p>
-<p>First, the pointer <code>left</code> is on 20 and <code>right</code> is on 40. The value <code>left_max</code> becomes 20 and <code>right_max</code> becomes 40. Since 20 is smaller, the left side knows its limit. Position 0 gets 20 minus 20, or 0. Move <code>left</code> one step right.</p>
+<h4>How do we calculate water on the left?</h4>
+<p>Start with <code>left</code> at the beginning and <code>right</code> at the end. Remember the tallest bars encountered from each end using <code>left_max</code> and <code>right_max</code>.</p>
+<p>Start both maximums and <code>water</code> at 0. On every pass, update both maximums using the current bars.</p>
+<p>Initially, <code>left_max = 20</code> and <code>right_max = 40</code>. The right side already has a taller wall. At position 0, add 20 − 20 = 0 and move <code>left</code>.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_fillleft.webp" alt="Fill left. The seven bars 20, 0, 50, 0, 10, 30 and 40 stand at positions 0 to 6. Soft-blue water fills position 1 up to the top of the 20, with a small +20 tag. The lavender flag left hangs under position 1, and a lavender fill left pill on a curved arrow leads to position 2. The light-yellow flag right hangs under position 6. A card says left_max = 20, then a less-than sign, then a card that says right_max = 40. A mint trophy card says water = 20. The robot pushes." width="1400" height="933" loading="lazy">
-<p>Second, the pointer <code>left</code> is on 0 at position 1. The maxima stay 20 and 40, so the left side still knows its limit. Position 1 gets 20 minus 0, or 20. The value <code>water</code> is now 20, and <code>left</code> moves to position 2.</p>
-<p class="p42-ans">The pointer <code>left</code> now stands on the 50 at position 2, and <code>water</code> is 20.</p>
-<p>Name the two moves. Look starts each pass and updates <code>left_max</code> and <code>right_max</code> with the bars under the pointers. Fill left runs when <code>left_max</code> is smaller than <code>right_max</code>. Fill left adds <code>left_max</code> minus the bar under <code>left</code> to <code>water</code>, then moves <code>left</code> right.</p>
+<p>At position 1, add 20 − 0 = 20 and move <code>left</code> again.</p>
+<p class="p42-ans">Total water so far: 20. The left pointer is now at position 2.</p>
+<p>Whenever <code>left_max &lt; right_max</code>, add <code>left_max - height[left]</code> to <code>water</code> and move <code>left</code> inward.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 8 of 12</span>
-<h4>What happens when the left side finds a taller bar?</h4>
-<p>On pass three, look sees 50 under <code>left</code>, so <code>left_max</code> becomes 50. The value <code>right_max</code> stays 40. The right side now has the smaller tallest bar and knows its limit.</p>
-<p>Position 6 gets 40 minus 40, or 0. Move <code>right</code> one step left to the 30 at position 5.</p>
+<h4>When do we switch to the right?</h4>
+<p>The left pointer reaches a bar of height 50. Now <code>left_max = 50</code> and <code>right_max = 40</code>. The wall on the left is already tall enough, so we can calculate water at <code>right</code>.</p>
+<p>At position 6, add 40 − 40 = 0. Move <code>right</code> to position 5.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_fillright.webp" alt="Now fill right. The seven bars 20, 0, 50, 0, 10, 30 and 40 stand at positions 0 to 6. Soft-blue water fills position 1 up to the top of the 20, and position 5 from the top of its 30 up to the level of the 40, with a small +10 tag. The lavender flag left hangs under the 50 at position 2. The light-yellow flag right hangs under position 5, and a light-yellow fill right pill on a curved arrow leads to position 4. A card says left_max = 50, then a greater-than sign, then a card that says right_max = 40. A mint trophy card says water = 30. The robot pushes." width="1400" height="933" loading="lazy">
-<p>On pass four, <code>right_max</code> stays 40 because 30 is smaller. Position 5 gets 40 minus 30, or 10. The value <code>water</code> is now 30, and <code>right</code> moves to the 10 at position 4.</p>
-<p class="p42-ans">The pointer <code>left</code> is still on 50, <code>right</code> is on 10 at position 4, and <code>water</code> is 30.</p>
-<p>Call this move fill right. Fill right runs when <code>right_max</code> is smaller than <code>left_max</code>, or when they are equal. Fill right adds <code>right_max</code> minus the bar under <code>right</code> to <code>water</code>, then moves <code>right</code> left.</p>
+<p>At position 5, add 40 − 30 = 10. Move <code>right</code> again.</p>
+<p class="p42-ans">Total water so far: 30.</p>
+<p>Otherwise, add <code>right_max - height[right]</code> to <code>water</code> and move <code>right</code> inward.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 9 of 12</span>
-<h4>How does the walk finish?</h4>
-<p>On pass five, <code>right</code> is on 10 at position 4. The maxima are still 50 and 40, so fill right adds 40 minus 10, or 30. The value <code>water</code> is now 60.</p>
-<p>On pass six, <code>right</code> is on 0 at position 3. Fill right adds 40 minus 0, or 40. The value <code>water</code> becomes 100. The pointer <code>right</code> moves to the 50 at position 2, where <code>left</code> stands, so the walk stops.</p>
+<h4>When do we stop?</h4>
+<p>At position 4, add 40 − 10 = 30. Total water is now 60.</p>
+<p>At position 3, add 40 − 0 = 40. Total water is now 100.</p>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_meet.webp" alt="The pointers meet. The seven bars 20, 0, 50, 0, 10, 30 and 40 stand at positions 0 to 6. Soft-blue water fills position 1 up to the top of the 20, and positions 3, 4 and 5 up to the level of the 40. The water at position 3 has a small +40 tag. The lavender flag left and the light-yellow flag right hang side by side under the 50 at position 2. A mint trophy card says water = 100. The robot gives a thumbs-up." width="1400" height="933" loading="lazy">
-<p class="p42-ans">The total is 100, the same answer as the simple way.</p>
-<p>The meeting spot needs no fill. After <code>left</code> reached 50, no right bar was taller, so fill left never ran again. The pointer <code>right</code> reached the 50. The pointers meet on a tallest bar, which holds no water. With tied tallest bars, they meet on one of them.</p>
+<p class="p42-ans">The answer is 100.</p>
+<p>Both pointers meet at a tallest bar, which cannot hold water above it. All trapped water has been calculated.</p>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 10 of 12</span>
-<h4>What stays true after every move?</h4>
-<p>Three facts stay true after every move. Together, they make the answer correct.</p>
-<ul>
-<li>The value <code>left_max</code> is the tallest bar from the first bar through <code>left</code>. The value <code>right_max</code> is the tallest bar from <code>right</code> through the last bar. Look preserves both facts by adding each new bar before filling.</li>
-<li>Every fill uses the right limit. At position 1, the left side had 20 and the right side had shown 40. The real right maximum was 50, but the smaller value was 20 either way.</li>
-<li>Each pass finishes one spot and moves one pointer inward. Seven bars take six passes. The meeting spot is the tallest bar, so it needs no fill.</li>
-</ul>
-<p>When <code>left_max</code> equals <code>right_max</code>, both sides know the limit. With <code>height = [30, 0, 30]</code>, both are 30, so the code uses fill right. The 30 at position 2 gets 0, and position 1 gets 30 minus 0, or 30.</p>
-<p>The walk touches each bar once, so time grows with the number of bars. The code keeps two pointers, two maxima and the total. The code needs no extra list.</p>
+<h4>Why does this work?</h4>
+<p>Whenever we calculate water at a position, we know the exact maximum on one side and have seen a wall at least as tall on the other side.</p>
+<p>This is enough to determine the water level correctly.</p>
+<p>Each pass calculates water at one position and moves one pointer inward. The meeting position is a tallest bar and holds no water.</p>
+<p>If both maximums are equal, we can process either side. Our code processes the right side. For <code>height = [30, 0, 30]</code>, both maximums are 30. The code fills right: position 2 gets 30 − 30 = 0, and position 1 gets 30 − 0 = 30.</p>
+<p>Time complexity: O(n). Space complexity: O(1).</p>
 <div class="code-text v2" data-src="def trap(height):&#10;    left = 0&#10;    right = len(height) - 1&#10;    left_max = 0&#10;    right_max = 0&#10;    water = 0&#10;    while left &lt; right:&#10;        # look: the tallest bar seen on each side&#10;        left_max = max(left_max, height[left])&#10;        right_max = max(right_max, height[right])&#10;        if left_max &lt; right_max:&#10;            # fill left: left_max is the limit here&#10;            water += left_max - height[left]&#10;            left += 1&#10;        else:&#10;            # fill right: right_max is the limit here&#10;            water += right_max - height[right]&#10;            right -= 1&#10;    return water&#10;"><div class="code-label"><span class="dots"><i></i><i></i><i></i></span>Python code<button class="step-btn" type="button">Build it &#9654;</button></div><div class="code-body"><div class="code-inner"><div class="ln" data-l="1" style="padding-left:calc(10px + 2ch);text-indent:-2ch"><span class="k-kw">def</span> <span class="k-def">trap</span>(<wbr>height):</div><div class="ln" data-l="2" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  left = <span class="k-num">0</span></div><div class="ln" data-l="3" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  right = <span class="k-bi">len</span>(<wbr>height) - <span class="k-num">1</span></div><div class="ln" data-l="4" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  left_max = <span class="k-num">0</span></div><div class="ln" data-l="5" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  right_max = <span class="k-num">0</span></div><div class="ln" data-l="6" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  water = <span class="k-num">0</span></div><div class="ln" data-l="7" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  <span class="k-kw">while</span> left &lt; right:</div><div class="ln" data-l="8" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    <span class="k-com"># look: the tallest bar seen on each side</span></div><div class="ln" data-l="9" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    left_max = <span class="k-bi">max</span>(<wbr>left_max, height[left])</div><div class="ln" data-l="10" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    right_max = <span class="k-bi">max</span>(<wbr>right_max, height[right])</div><div class="ln" data-l="11" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    <span class="k-kw">if</span> left_max &lt; right_max:</div><div class="ln" data-l="12" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      <span class="k-com"># fill left: left_max is the limit here</span></div><div class="ln" data-l="13" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      water += left_max - height[left]</div><div class="ln" data-l="14" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      left += <span class="k-num">1</span></div><div class="ln" data-l="15" style="padding-left:calc(10px + 6ch);text-indent:-6ch">    <span class="k-kw">else</span>:</div><div class="ln" data-l="16" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      <span class="k-com"># fill right: right_max is the limit here</span></div><div class="ln" data-l="17" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      water += right_max - height[right]</div><div class="ln" data-l="18" style="padding-left:calc(10px + 8ch);text-indent:-8ch">      right -= <span class="k-num">1</span></div><div class="ln" data-l="19" style="padding-left:calc(10px + 4ch);text-indent:-4ch">  <span class="k-kw">return</span> water</div></div></div><script type="application/json" class="steps">[{"lines": "1", "ask": "Why not look left and right from every spot?", "say": "Take `height = [20, 0, 50, 0, 10, 30, 40]`. Each number is a bar height, and the answer is 100.\nWater over one spot is the smaller of the tallest bars on its two sides, minus the spot's height. At position 4, the sides are 50 and 40. The smaller is 40, and 40 minus 10 leaves 30.\nThe simple way searches both sides for every spot. Seven bars need 49 looks, while 20,000 bars need 400 million looks, or about 40 seconds in Python."}, {"lines": "", "ask": "Can we remember the tallest bars instead?", "say": "A left-to-right walk records the tallest bar seen so far: `[20, 20, 50, 50, 50, 50, 50]`. A right-to-left walk gives `[50, 50, 50, 40, 40, 40, 40]`.\nEach spot then uses the smaller number minus its height. That method is fast, but it needs two extra lists as long as the input. I want the same answer with only a few plain numbers."}, {"lines": "", "ask": "What do we really need to know at each spot?", "say": "We need only the smaller of the two tallest bars. At position 1, the tallest left bar is 20. On the right, we have seen only the 40 at the end, not the 50.\nThe 50 does not matter. The right side already has at least 40, and 20 is smaller. Position 1 gets 20 minus 0, or 20. The side with the smaller tallest bar already knows its limit."}, {"lines": "2-3", "ask": "Where do the two pointers start?", "say": "A pointer stores a list position. The pointer `left` starts at the first bar, the 20 at position 0. The pointer `right` starts at the last bar, the 40 at position 6.\nEach pointer walks inward from its end. A passed bar is one its side has seen."}, {"lines": "4-5", "ask": "What do `left_max` and `right_max` hold?", "say": "The value `left_max` is the tallest bar `left` has seen. The value `right_max` is the tallest bar `right` has seen.\nBoth start at 0 because no pointer has seen a bar. Heights are never negative, so 0 is safe. The first pass replaces both with real heights."}, {"lines": "6-7", "ask": "Where does the water go, and how long do we walk?", "say": "`water` adds the water from each finished spot, so it starts at 0.\nThe walk runs while `left` is left of `right`. Each pass finishes one spot and moves one pointer inward. Seven bars take six passes, then the pointers meet."}, {"lines": "8-10", "ask": "What do we look at on each pass?", "say": "Each pass starts with look. Look updates `left_max` with the bar under `left` and `right_max` with the bar under `right`.\nOn pass one, the pointers stand on 20 and 40, so the maxima become 20 and 40. On pass three, `left` stands on 50, so `left_max` grows to 50."}, {"lines": "", "ask": "Why does look count the bar under the pointer itself?", "say": "On pass one, `left` stands on the 20 at position 0. Look sets `left_max` to 20 before filling that spot. The fill is 20 minus 20, or 0.\nA bar taller than everything before it holds no water. Counting the bar itself makes the fill 0, never negative."}, {"lines": "11-14", "ask": "Which side do we fill, and how?", "say": "On pass two, `left` is on the 0 at position 1. `left_max` is 20 and `right_max` is 40, so the left side knows its limit.\nFill left adds `left_max` minus the bar's height, or 20 minus 0, to `water`. Then `left` moves right because that spot is finished."}, {"lines": "", "ask": "Why can fill left trust `left_max` without seeing the whole right side?", "say": "When fill left ran at position 1, the 50 on the right was unseen. The real right maximum is 50, not 40.\nThe smaller of 20 and 50 is still 20. The right side has already shown 40, so its real maximum is at least 40. Unseen bars can only make it taller, so the limit stays 20."}, {"lines": "15-18", "ask": "What happens when the right side has the smaller tallest bar?", "say": "On pass three, `left` is on 50, so `left_max` is 50 and `right_max` is 40. The right side knows its limit.\nFill right adds `right_max` minus the bar's height and moves `right` left. Fill right adds 0 for the 40, then 10 at position 5, 30 at position 4 and 40 at position 3. The totals are 20, 30, 60 and 100."}, {"lines": "", "ask": "What if `left_max` and `right_max` are equal?", "say": "Take `height = [30, 0, 30]`. On pass one, both maxima are 30, so either side can be filled.\nThe code sends a tie to `else`, so fill right runs. Fill right adds 0 for the 30 at position 2, then 30 for the 0 at position 1. The answer is 30."}, {"lines": "", "ask": "Why do we stop when the pointers meet?", "say": "Here, the pointers meet on the 50 at position 2. Once `left` reached 50, no right bar was taller. Fill left never ran again, and `right` reached the 50.\nThe meeting spot is always a tallest bar, so it holds no water. Every other spot was filled once."}, {"lines": "19", "ask": "What do we return?", "say": "When the walk ends, `water` holds all spot totals. Here, positions 1, 3, 4 and 5 hold 20, 40, 30 and 10, so return 100.\nWith one bar, or bars that only rise, no spot holds water, so return 0."}, {"lines": "", "ask": "How fast is it?", "say": "Each pass moves one pointer, so 20,000 bars take fewer than 20,000 passes. Time grows with the number of bars, O(n).\nThe code keeps only `left`, `right`, `left_max`, `right_max` and `water`. The code needs no extra list, so extra space is O(1)."}]</script></div><script type="application/json" class="wi-data">{"question": "Each number in `height` gives one bar's height, and every bar is one unit wide. Rain fills the dips between bars. Return the total water they hold.", "example": ["# height = [20, 0, 50, 0, 10, 30, 40]", "# expected result = 100"], "example_note": "Positions 1, 3, 4 and 5 hold 20, 40, 30 and 10. The other positions hold no water, so the total is 100.", "given": "def trap(height):\n", "keys": [["left"], ["right"], ["left_max"], ["right_max"], ["water"], ["height[left]"], ["height[right]"], ["len(height)"], ["max("], ["+= 1", " += 1"], ["-= 1", " -= 1"], ["return"]], "slow_tip": "Check that every pass moves one pointer. Fill left moves left right, and fill right moves right left.", "steps": [{"ask": "Where do the two pointers start?", "do": "Create `left` at position 0. Create `right` at the last position, one less than the length of `height`.", "indent": 4, "names": ["left", "right"], "pos": 1, "answer": "left = 0\nright = len(height) - 1", "what": ["sets `left` to 0", "sets `right` to the last position"], "forms": [[[0, "left = 0"], [0, "right = len(height) - 1", "right = len(height)-1"]], [[0, "right = len(height) - 1", "right = len(height)-1"], [0, "left = 0"]], [[0, "left, right = 0, len(height) - 1", "left, right = 0, len(height)-1"]]]}, {"ask": "What do `left_max` and `right_max` hold?", "do": "Create `left_max` and `right_max`, the tallest bar each side has seen so far. Both start at 0, because no bar has been seen yet.", "indent": 4, "names": ["left_max", "right_max"], "pos": 2, "answer": "left_max = 0\nright_max = 0", "what": ["sets `left_max` to 0", "sets `right_max` to 0"], "forms": [[[0, "left_max = 0"], [0, "right_max = 0"]], [[0, "right_max = 0"], [0, "left_max = 0"]], [[0, "left_max, right_max = 0, 0", "left_max = right_max = 0"]]]}, {"ask": "Where does the water go, and how long do we walk?", "do": "Create `water` at 0. Write a loop that runs while `left` is left of `right`. Leave its body for the next steps.", "indent": 4, "names": ["water"], "pos": 3, "answer": "water = 0\nwhile left < right:", "what": ["sets `water` to 0", "runs while `left` is smaller than `right`"], "forms": [[[0, "water = 0"], [0, "while left < right:", "while right > left:"]]]}, {"ask": "What do we look at on each pass?", "do": "Write look. Update `left_max` with the bar under `left` and `right_max` with the bar under `right`. On pass one, they become 20 and 40.", "indent": 8, "names": [], "pos": 4, "answer": "# look: the tallest bar seen on each side\nleft_max = max(left_max, height[left])\nright_max = max(right_max, height[right])", "what": ["updates `left_max`", "updates `right_max`"], "forms": [[[0, "left_max = max(left_max, height[left])", "left_max = max(height[left], left_max)"], [0, "right_max = max(right_max, height[right])", "right_max = max(height[right], right_max)"]], [[0, "right_max = max(right_max, height[right])", "right_max = max(height[right], right_max)"], [0, "left_max = max(left_max, height[left])", "left_max = max(height[left], left_max)"]]]}, {"ask": "Which side do we fill, and how?", "do": "Write the move fill left. If `left_max` is smaller than `right_max`, add `left_max` minus the bar under `left` to `water`, and move `left` one step right. For example, at position 1 fill left adds 20 minus 0, which is 20.", "indent": 8, "names": [], "pos": 5, "answer": "if left_max < right_max:\n    # fill left: left_max is the limit here\n    water += left_max - height[left]\n    left += 1", "what": ["compares `left_max` with `right_max`", "adds the water over `left`", "moves `left` one step right"], "forms": [[[0, "if left_max < right_max:", "if right_max > left_max:", "if left_max <= right_max:"], [1, "water += left_max - height[left]", "water = water + left_max - height[left]", "water += (left_max - height[left])"], [1, "left += 1", "left = left + 1"]]]}, {"ask": "What happens when the right side has the smaller tallest bar?", "do": "Write the move fill right. Otherwise, add `right_max` minus the bar under `right` to `water`, and move `right` one step left. For example, at position 5 fill right adds 40 minus 30, which is 10.", "indent": 8, "names": [], "pos": 6, "answer": "else:\n    # fill right: right_max is the limit here\n    water += right_max - height[right]\n    right -= 1", "what": ["handles the other case", "adds the water over `right`", "moves `right` one step left"], "forms": [[[0, "else:"], [1, "water += right_max - height[right]", "water = water + right_max - height[right]", "water += (right_max - height[right])"], [1, "right -= 1", "right = right - 1"]]]}, {"ask": "What do we return?", "do": "After the loop, return `water`.", "indent": 4, "names": [], "pos": 7, "answer": "return water", "what": ["returns `water`"], "forms": [[[0, "return water"]]]}]}</script>
 </section>
 
 <section class="lsn-part lsn-easy">
 <span class="lsn-tag">Part 11 of 12</span>
-<h4>The one idea to remember</h4>
+<h4>What should I remember?</h4>
 <img class="lsn-pic" src="two_pointers/images/panels/p42_s_remember.webp" alt="The one idea to remember. A small example shows the bars 20, 0, 50, 0, 10, 30 and 40 with the flag left under position 1, the flag right under position 6, water over position 1, and the cards left_max = 20, a less-than sign and right_max = 40. Look: update the tallest on each side. Fill left: left_max is smaller. Fill right: otherwise. The robot gives a thumbs-up and says the smaller side knows its limit." width="1400" height="933" loading="lazy">
+<p>Start at both ends. Update both maximums.</p>
+<p>Which maximum is smaller? If left, calculate water at <code>left</code> and move it inward. Otherwise, calculate water at <code>right</code> and move it inward.</p>
+<p>Repeat until the pointers meet. Return the total water.</p>
 </section>
 
 <section class="lsn-part">
 <span class="lsn-tag">Part 12 of 12</span>
-<h4>Can you write the code without looking?</h4>
+<h4>Can you write the code from memory?</h4>
 <div class="lv-tabs" role="tablist">
 <button type="button" class="on" data-lv="3">From blank</button><button type="button" data-lv="2">Fill the gaps</button>
 </div>
@@ -832,11 +830,11 @@ else:
 </div></div>
 
 </div>
-<script src="site.js?v=20261211a" defer></script>
-<script src="code-edit.js?v=20261211a" defer></script>
-<script src="code-steps.js?v=20261211a" defer></script>
-<script src="codekeys.js?v=20261211a" defer></script>
-<script src="practice.js?v=20261211a" defer></script>
-<script src="write-it.js?v=20261211a" defer></script>
+<script src="site.js?v=20261219a" defer></script>
+<script src="code-edit.js?v=20261219a" defer></script>
+<script src="code-steps.js?v=20261219a" defer></script>
+<script src="codekeys.js?v=20261219a" defer></script>
+<script src="practice.js?v=20261219a" defer></script>
+<script src="write-it.js?v=20261219a" defer></script>
 </body>
 </html>
